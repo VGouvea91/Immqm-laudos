@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Exames IMMQM · Teste genético</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F1EADF;--card:#FFFDF8;--line:#DCCFB9;--tx:#0D2060;--tx2:#4A4F63;--ouro:#8A6D12;--ouroF:#C9A227;--navy:#0D2060;--alta:#B42318;--malta:#C2570C;--mod:#A16207;--fav:#1F6F43}
+body.escuro{--bg:#0A1636;--card:#10214F;--line:#1E2E5C;--tx:#EFE9DB;--tx2:#A9B0C8;--ouro:#E3C45A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 'IBM Plex Sans',sans-serif}
+.app{display:grid;grid-template-columns:96px 1fr;min-height:100vh}
+.lado{background:#0A1636;display:flex;flex-direction:column;align-items:center;padding:20px 0;gap:14px}
+.lado img{width:64px}
+.lado a.it{text-decoration:none}
+.lado .it{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;color:#A9B0C8;font:500 10px 'IBM Plex Mono';text-align:center}
+.lado .it.ativo{background:#C9A227;color:#0A1636}
+.lado .it svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+main{padding:28px 36px 60px;max-width:1180px}
+.rot{font:500 11px 'IBM Plex Mono';letter-spacing:2px;text-transform:uppercase;color:var(--ouro)}
+h1{font:400 34px 'DM Serif Display';margin:4px 0 0}
+h1 em{color:var(--ouro)}
+.topo{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:22px}
+.btn{font:600 14px 'IBM Plex Sans';border-radius:12px;padding:11px 18px;border:1px solid var(--line);background:var(--card);color:var(--tx);cursor:pointer;min-height:44px}
+.btn.pri{background:#C9A227;border-color:#C9A227;color:#0A1636}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;margin-bottom:18px}
+.dest{background:#0D2060;border:1px solid #C9A227;color:#EFE9DB;position:relative;overflow:hidden}
+.dest .rot{color:#E3C45A}
+.dest svg.circ{position:absolute;right:-60px;top:-60px;width:240px;opacity:.2}
+.drop{border:1.5px dashed #C9A227;border-radius:16px;padding:22px;text-align:center;cursor:pointer;color:#EFE9DB}
+.drop strong{color:#E3C45A}
+.grade{display:grid;grid-template-columns:repeat(12,1fr);gap:18px}
+.c7{grid-column:span 7}.c5{grid-column:span 5}.c12{grid-column:span 12}.c6{grid-column:span 6}
+label{display:block;font-size:13px;color:var(--tx2);margin:10px 0 4px}
+input[type=text],textarea,select{width:100%;font:15px 'IBM Plex Sans';color:var(--tx);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+textarea{min-height:84px;resize:vertical}
+.arqs{list-style:none;padding:0;margin:12px 0 0;font-size:14px}
+.arqs li{padding:6px 0;border-top:1px solid rgba(201,162,39,.25)}
+.ok{color:#E3C45A}.ok-c{color:#1F6F43;font-weight:600}.erro{color:#F3A39B}
+.aviso{font-size:13px;color:var(--tx2);margin-top:8px}
+.prio h3{font:400 22px 'DM Serif Display';margin:0 0 6px;display:flex;align-items:center;gap:10px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+.d-alta{background:var(--alta)}.d-medio-alta{background:var(--malta)}.d-moderada{background:#E3B341}.d-fav{background:var(--fav)}
+.sub{font:500 11px 'IBM Plex Mono';letter-spacing:1.5px;text-transform:uppercase;color:var(--ouro);margin:14px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13.5px;cursor:pointer;user-select:none;min-height:34px}
+.chip input{margin:0;accent-color:#C9A227}
+.chip.off{opacity:.45;text-decoration:line-through}
+.chip small{color:var(--tx2);font:11px 'IBM Plex Mono'}
+details summary{cursor:pointer;color:var(--ouro);font-size:13px;margin-top:10px}
+.vazio{color:var(--tx2);font-size:14px}
+.acoes{display:flex;gap:10px;flex-wrap:wrap}
+@media (max-width:820px){.app{grid-template-columns:1fr}.lado{display:none}main{padding:18px 14px 80px}.c7,.c5,.c6{grid-column:span 12}h1{font-size:28px}}
+
+/* ===== Laudo (A4) ===== */
+#laudo{display:none}
+.folha{width:210mm;min-height:297mm;margin:0 auto 24px;background:#FFFDF8;color:#0D2060;padding:0 0 14mm;box-shadow:0 4px 30px rgba(0,0,0,.18);font:10pt/1.45 'IBM Plex Sans';-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.l-topo{background:#F1EADF;border-bottom:3px solid #C9A227;padding:9mm 14mm 6mm;display:flex;justify-content:space-between;align-items:flex-end}
+.l-topo img{height:15mm}
+.l-topo .r{text-align:right;font:500 7.5pt 'IBM Plex Mono';letter-spacing:1.5px;color:#8A6D12;text-transform:uppercase}
+.l-corpo{padding:6mm 14mm 0}
+.l-tit{font:400 22pt 'DM Serif Display';margin:0}
+.l-pac{display:grid;grid-template-columns:2.2fr 1fr 1fr 1.6fr;gap:4mm;margin:4mm 0 5mm;padding:3.5mm 4mm;background:#F1EADF;border-radius:4mm;font-size:9pt}
+.l-pac b{display:block;font:500 6.5pt 'IBM Plex Mono';letter-spacing:1.2px;color:#8A6D12;text-transform:uppercase}
+.l-bloco{border:1px solid #DCCFB9;border-left:4px solid #0D2060;border-radius:3mm;padding:3.5mm 4.5mm;margin-bottom:4mm;break-inside:avoid}
+.l-bloco.moderada{break-inside:auto}
+.l-bloco.alta{border-left-color:#B42318}.l-bloco.medio-alta{border-left-color:#C2570C}.l-bloco.moderada{border-left-color:#E3B341}.l-bloco.fav{border-left-color:#1F6F43}
+.l-bloco h2{font:400 13pt 'DM Serif Display';margin:0 0 1.5mm;display:flex;align-items:center;gap:2.5mm}
+.l-bloco h2 .dot{width:3.2mm;height:3.2mm}
+.l-sub{font:500 6.8pt 'IBM Plex Mono';letter-spacing:1.3px;color:#8A6D12;text-transform:uppercase;margin:2mm 0 .8mm}
+.l-lista{margin:0;padding-left:4.5mm;columns:2;column-gap:7mm}
+.l-lista li{break-inside:avoid;margin-bottom:.4mm}
+.l-lista.uma{columns:1}
+.l-txt{margin:.5mm 0 0;white-space:pre-wrap}
+.l-dir{display:grid;grid-template-columns:1fr 1fr;gap:3mm}
+.l-dir div{background:#F1EADF;border-radius:3mm;padding:3mm 3.5mm}
+.l-dir b{font:400 11pt 'DM Serif Display';display:block;margin-bottom:1mm}
+.l-parecer{background:#0D2060;color:#EFE9DB;border-radius:3mm;padding:4mm 5mm;margin-bottom:4mm;break-inside:avoid}
+.l-parecer h2{font:400 13pt 'DM Serif Display';color:#E3C45A;margin:0 0 1.5mm}
+.l-ass{margin-top:8mm;display:flex;justify-content:space-between;align-items:flex-end;gap:8mm;break-inside:avoid}
+.l-ass .linha{border-top:1px solid #0D2060;padding-top:1.5mm;min-width:75mm;text-align:center;font-size:9pt}
+.l-rodape{margin:6mm 14mm 0;padding-top:3mm;border-top:1px solid #DCCFB9;font-size:7.2pt;color:#4A4F63}
+@media print{
+  @page{size:A4;margin:10mm 0}
+  body{background:#fff}
+  .app{display:none!important}
+  #laudo{display:block!important}
+  .folha{box-shadow:none;margin:0;min-height:auto}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="lado" aria-label="Menu">
+    <img src="../logo-ouro.png" alt="IMMQM">
+    <a class="it" href="../" title="Início" aria-label="Início"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+    <div class="it ativo" title="Teste genético"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3c0 6 10 6 10 12s-10 3-10 6M17 3c0 6-10 6-10 12s10 3 10 6M8 7h8M8 17h8"/></svg></div>
+    <a class="it" href="../vop/" title="Laudo VOP" aria-label="Laudo VOP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg></a>
+  </nav>
+  <main>
+    <div class="topo">
+      <div>
+        <div class="rot">Laudos IMMQM · Teste genético · v1.0</div>
+        <h1 id="saud">Boa tarde</h1>
+      </div>
+      <div class="acoes">
+        <button class="btn" id="bModo" type="button" aria-label="Alternar modo claro e escuro">Modo escuro</button>
+        <button class="btn" id="bLimpar" type="button">Limpar</button>
+      </div>
+    </div>
+
+    <div class="grade">
+      <section class="card dest c7">
+        <svg class="circ" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#C9A227" stroke-width="1"><circle cx="100" cy="100" r="30"/><circle cx="100" cy="100" r="55"/><circle cx="100" cy="100" r="80"/><circle cx="100" cy="100" r="99"/></g></svg>
+        <div class="rot">1 · Laudos do laboratório</div>
+        <p style="margin:6px 0 14px">Anexe os PDFs da FullDNA do mesmo paciente (por exemplo, Nutrição Funcional e Saúde da Mulher). A leitura acontece neste computador: o arquivo não é enviado a nenhum servidor.</p>
+        <label class="drop" id="drop" for="arq"><strong>Escolher PDFs</strong> ou arrastar para cá</label>
+        <input type="file" id="arq" accept=".pdf,.txt,application/pdf,text/plain" multiple hidden>
+        <ul class="arqs" id="arqs"></ul>
+      </section>
+      <section class="card c5">
+        <div class="rot">2 · Paciente e médico</div>
+        <label for="fPac">Paciente</label><input type="text" id="fPac" autocomplete="off">
+        <div class="grade" style="gap:10px">
+          <div class="c6"><label for="fIdade">Idade</label><input type="text" id="fIdade" autocomplete="off"></div>
+          <div class="c6"><label for="fData">Data do laudo do laboratório</label><input type="text" id="fData" autocomplete="off"></div>
+        </div>
+        <label for="fMedSel">Médico que assina</label><select id="fMedSel"><option value="">Carregando médicos…</option></select>
+        <input type="hidden" id="fMed"><input type="hidden" id="fCrm"><input type="hidden" id="fCargo">
+        <p class="aviso" id="avisoPac"></p>
+      </section>
+    </div>
+
+    <section class="card" id="secPrio" hidden>
+      <div class="rot">3 · Conferência das prioridades</div>
+      <p class="aviso">Montado pela regra: no painel de Nutrição Funcional, ++++ ou +++++ é alta, +++ é médio-alta e ++ é moderada. Nos painéis de condições, ALTO é alta e MÉDIO é moderada. Quando a mesma condição aparece nos dois, vale a maior. Clique num item para tirá-lo do laudo.</p>
+      <div id="prios"></div>
+    </section>
+
+    <section class="card" id="secTxt" hidden>
+      <div class="rot">4 · Texto do médico</div>
+      <div class="grade" style="gap:12px">
+        <div class="c6"><label for="tLong">Direcionamento · Longevidade</label><textarea id="tLong"></textarea></div>
+        <div class="c6"><label for="tEmag">Direcionamento · Emagrecimento</label><textarea id="tEmag"></textarea></div>
+        <div class="c6"><label for="tHip">Direcionamento · Hipertrofia</label><textarea id="tHip"></textarea></div>
+        <div class="c6"><label for="tMul" id="lMul">Direcionamento · Saúde da Mulher</label><textarea id="tMul"></textarea></div>
+        <div class="c12"><label for="tObsT">Observação individualizada · título (opcional)</label><input type="text" id="tObsT" placeholder="Ex.: Emagrecimento"></div>
+        <div class="c12"><label for="tObs">Observação individualizada · texto</label><textarea id="tObs"></textarea></div>
+        <div class="c12"><label for="tPar">Parecer geral</label><textarea id="tPar" style="min-height:110px"></textarea></div>
+      </div>
+      <p class="aviso">Campo em branco não aparece no laudo. Ao clicar em "Registrar e imprimir", a avaliação (listas e textos, sem o PDF do laboratório) é registrada no banco do Instituto. Nada fica guardado neste computador.</p>
+      <div class="acoes" style="margin-top:12px">
+        <button class="btn pri" id="bGerar" type="button">Ver laudo</button>
+        <button class="btn" id="bImp" type="button" disabled>Registrar e imprimir</button>
+      </div>
+      <p class="aviso" id="msgReg" aria-live="polite"></p>
+    </section>
+  </main>
+</div>
+<div id="laudo"></div>
+
+<script src="gen-parser.js"></script>
+<script type="module">
+const PDFJS = window.PDFJS_URL || 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs';
+const WORKER = window.PDFJS_WORKER || 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+let pdfjs = null;
+async function carregaPdfjs(){ if(!pdfjs){ pdfjs = await import(PDFJS); pdfjs.GlobalWorkerOptions.workerSrc = WORKER; } return pdfjs; }
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const estado = { laudos: [], fora: new Set(), favMarcados: new Set() };
+
+// saudação pelo horário do aparelho
+(function(){ const h = new Date().getHours(); $('saud').textContent = h>=5&&h<12 ? 'Bom dia' : h>=12&&h<18 ? 'Boa tarde' : 'Boa noite'; })();
+$('saud').insertAdjacentHTML('beforeend', ', <em>leitura do teste genético</em>');
+$('bModo').onclick = () => { const e = document.body.classList.toggle('escuro'); $('bModo').textContent = e ? 'Modo claro' : 'Modo escuro'; };
+$('bLimpar').onclick = () => location.reload();
+
+async function textoDoArquivo(f){
+  if (/\.txt$/i.test(f.name) || f.type === 'text/plain') return await f.text();
+  const lib = await carregaPdfjs();
+  const doc = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+  let s = '';
+  for (let p = 1; p <= doc.numPages; p++) {
+    const tc = await (await doc.getPage(p)).getTextContent();
+    for (const it of tc.items) { s += it.str; if (it.hasEOL) s += '\n'; }
+    s += '\n';
+  }
+  return s;
+}
+
+const arq = $('arq'), drop = $('drop');
+arq.onchange = () => receber([...arq.files]);
+drop.addEventListener('dragover', e => { e.preventDefault(); });
+drop.addEventListener('drop', e => { e.preventDefault(); receber([...e.dataTransfer.files]); });
+
+async function receber(files){
+  for (const f of files) {
+    const li = document.createElement('li'); li.textContent = f.name + ' · lendo…'; $('arqs').appendChild(li);
+    try {
+      const r = GenParser.ler(await textoDoArquivo(f));
+      if (!r.itens.length) throw new Error('não reconheci o formato do laudo FullDNA');
+      if (estado.laudos.some(x => x.painel === r.painel)) { li.innerHTML = `${esc(f.name)} · <span class="erro">painel ${esc(r.painel)} já anexado</span>`; continue; }
+      estado.laudos.push(r);
+      li.innerHTML = `${esc(r.painel)} · <span class="ok">${r.itens.length} condições lidas</span>`;
+    } catch (e) {
+      li.innerHTML = `${esc(f.name)} · <span class="erro">${esc(e.message)}</span>`;
+    }
+  }
+  arq.value = '';
+  preencher(); montar();
+}
+
+function titulo(nome){ return (nome||'').toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g, m=>m.toLowerCase()); }
+
+function preencher(){
+  const L = estado.laudos; if (!L.length) return;
+  const nomes = [...new Set(L.map(x => x.paciente).filter(Boolean))];
+  if (!$('fPac').value) $('fPac').value = nomes[0] || '';
+  if (!$('fIdade').value && L[0].idade) $('fIdade').value = L[0].idade + ' anos';
+  if (!$('fData').value) $('fData').value = L.map(x => x.emissao).filter(Boolean)[0] || '';
+  if (!$('fMedSel').value && L[0].prescritor) { const p = GenParser.chave(L[0].prescritor); const m = MEDICOS.find(x => p.indexOf(GenParser.chave(x.nome_completo).split(' ').slice(0,2).join(' ')) >= 0 || GenParser.chave(x.nome_completo).indexOf(p.split(' ').slice(0,2).join(' ')) >= 0); if (m) { $('fMedSel').value = m.id; escolheMed(); } }
+  $('avisoPac').innerHTML = nomes.length > 1 ? '<span class="erro">Atenção: os PDFs têm pacientes diferentes ('+nomes.map(esc).join(' × ')+'). Confira antes de seguir.</span>' : '';
+  const temMulher = L.some(x => /mulher/i.test(x.painel));
+  $('lMul').textContent = 'Direcionamento · ' + (temMulher ? 'Saúde da Mulher' : 'Saúde do Homem');
+}
+
+// prioridade de cada item
+function prioridade(it){
+  if (it.favoravel) return 'fav';
+  if (/nutri/i.test(it.fonte)) return it.nivel >= 4 ? 'alta' : it.nivel === 3 ? 'medio-alta' : it.nivel === 2 ? 'moderada' : 'baixa';
+  return it.nivel >= 5 ? 'alta' : it.nivel >= 3 ? 'moderada' : 'baixa';
+}
+const ORDEM = { alta: 4, 'medio-alta': 3, moderada: 2, baixa: 1, fav: 0 };
+// grupos considerados para "baixa predisposição" favorável já marcada
+const FAV_GRUPOS = /Neurol|Horm[oô]nios/i;
+
+function consolidar(){
+  const m = new Map();
+  for (const L of estado.laudos) for (const it of L.itens) {
+    const p = prioridade(it);
+    const atual = m.get(it.chave);
+    if (!atual || ORDEM[p] > ORDEM[atual.p]) m.set(it.chave, { ...it, p, fontes: [...new Set([...(atual?.fontes||[]), it.fonte])] });
+    else atual.fontes = [...new Set([...atual.fontes, it.fonte])];
+  }
+  return [...m.values()];
+}
+function limpaBenef(n){ return n.replace(/^Benef[ií]cio (d[aeo]s?|de adotar|do uso d[aeo])\s*/i, '').replace(/^Necessidade de (uma )?/i,'').replace(/^\w/, c => c.toUpperCase()); }
+
+function favoraveis(itens){
+  const sug = [], mais = [];
+  for (const it of itens) {
+    if (it.p === 'fav') { sug.push({ k: it.chave, txt: it.nome.replace(/\s*\(quantidade\)/i,'') === 'Longevidade' ? 'Alta tendência genética à longevidade' : it.nome }); continue; }
+    if (/nutri/i.test(it.fonte) && it.tipo === 'beneficio' && it.nivel >= 4 && !/^Benef/i.test(it.nome)) { sug.push({ k: it.chave, txt: 'Perfil favorável: ' + it.nome.toLowerCase() }); continue; }
+    if (it.p === 'baixa' && it.tipo === 'tendencia' && !/nutri/i.test(it.fonte)) {
+      const e = { k: it.chave, txt: 'Baixa predisposição: ' + it.nome };
+      if (FAV_GRUPOS.test(it.grupo || '') || /MTHFR/.test(it.nome)) sug.push(e); else mais.push(e);
+    }
+  }
+  return { sug, mais };
+}
+
+function chip(k, txt, extra){ const off = estado.fora.has(k); return `<label class="chip${off?' off':''}"><input type="checkbox" data-k="${esc(k)}" ${off?'':'checked'}>${esc(txt)}${extra?` <small>${esc(extra)}</small>`:''}</label>`; }
+
+function montar(){
+  if (!estado.laudos.length) return;
+  $('secPrio').hidden = false; $('secTxt').hidden = false;
+  const itens = consolidar();
+  const nomesP = { alta: 'Alta prioridade', 'medio-alta': 'Prioridade médio-alta', moderada: 'Prioridade moderada' };
+  let h = '';
+  for (const p of ['alta','medio-alta','moderada']) {
+    const doP = itens.filter(i => i.p === p);
+    const tend = doP.filter(i => i.tipo === 'tendencia'), nec = doP.filter(i => i.tipo === 'necessidade'), ben = doP.filter(i => i.tipo === 'beneficio');
+    h += `<div class="prio card" style="background:var(--bg)"><h3><span class="dot d-${p}"></span>${nomesP[p]}</h3>`;
+    if (!doP.length) h += '<p class="vazio">Nenhum item nesta faixa.</p>';
+    if (tend.length) {
+      h += '<div class="sub">Predisposições</div>';
+      if (p === 'moderada') {
+        const grupos = {};
+        tend.forEach(i => { const g = i.grupo || 'Nutrição Funcional'; (grupos[g] ||= []).push(i); });
+        for (const g in grupos) h += `<div class="aviso" style="margin:8px 0 4px">${esc(g)}</div><div class="chips">${grupos[g].map(i => chip(i.chave, i.nome)).join('')}</div>`;
+      } else h += `<div class="chips">${tend.map(i => chip(i.chave, i.nome, i.fontes.length>1?'2 painéis':'')).join('')}</div>`;
+    }
+    if (nec.length) h += `<div class="sub">Necessidades nutricionais</div><div class="chips">${nec.map(i => chip(i.chave, limpaBenef(i.nome))).join('')}</div>`;
+    if (ben.length) h += `<div class="sub">Potenciais benefícios</div><div class="chips">${ben.map(i => chip(i.chave, limpaBenef(i.nome))).join('')}</div>`;
+    h += '</div>';
+  }
+  const f = favoraveis(itens);
+  h += `<div class="prio card" style="background:var(--bg)"><h3><span class="dot d-fav"></span>Características genéticas favoráveis</h3>
+    <div class="chips">${f.sug.map(e => chip('fav:'+e.k, e.txt)).join('') || '<span class="vazio">Nenhuma sugerida.</span>'}</div>
+    ${f.mais.length ? `<details><summary>Outras ${f.mais.length} condições com baixa predisposição (fora do laudo até marcar)</summary><div class="chips" style="margin-top:8px">${f.mais.map(e => { if(!estado.favMarcados.has(e.k)) estado.fora.add('fav:'+e.k); return chip('fav:'+e.k, e.txt); }).join('')}</div></details>` : ''}
+  </div>`;
+  $('prios').innerHTML = h;
+  $('prios').querySelectorAll('input[data-k]').forEach(cb => cb.onchange = () => {
+    const k = cb.dataset.k;
+    if (cb.checked) { estado.fora.delete(k); if (k.startsWith('fav:')) estado.favMarcados.add(k.slice(4)); } else estado.fora.add(k);
+    cb.parentElement.classList.toggle('off', !cb.checked);
+  });
+}
+
+function lista(arr, uma){ return arr.length ? `<ul class="l-lista${uma||arr.length<4?' uma':''}">${arr.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>` : ''; }
+
+function gerar(){
+  const itens = consolidar().filter(i => !estado.fora.has(i.chave));
+  const nomesP = { alta: 'Alta prioridade', 'medio-alta': 'Prioridade médio-alta', moderada: 'Prioridade moderada' };
+  const paineis = estado.laudos.map(l => l.painel).join(' e ');
+  let corpo = '';
+  for (const p of ['alta','medio-alta','moderada']) {
+    const doP = itens.filter(i => i.p === p); if (!doP.length) continue;
+    const tend = doP.filter(i => i.tipo === 'tendencia'), nec = doP.filter(i => i.tipo === 'necessidade').map(i => limpaBenef(i.nome)), ben = doP.filter(i => i.tipo === 'beneficio').map(i => limpaBenef(i.nome));
+    let t = '';
+    if (tend.length) {
+      if (p === 'moderada') {
+        const g = {}; tend.forEach(i => (g[i.grupo || 'Nutrição Funcional'] ||= []).push(i.nome));
+        t = Object.keys(g).map(k => `<div class="l-sub">${esc(k)}</div>${lista(g[k])}`).join('');
+      } else t = `<div class="l-sub">Predisposições</div>${lista(tend.map(i => i.nome))}`;
+    }
+    corpo += `<div class="l-bloco ${p}"><h2><span class="dot d-${p}"></span>${nomesP[p]}</h2>${t}
+      ${nec.length ? `<div class="l-sub">Necessidades nutricionais</div><p class="l-txt">${esc(nec.join(', '))}.</p>` : ''}
+      ${ben.length ? `<div class="l-sub">Potenciais benefícios</div><p class="l-txt">${esc(ben.join(', '))}.</p>` : ''}</div>`;
+  }
+  const f = favoraveis(consolidar()); const fav = [...f.sug, ...f.mais].filter(e => !estado.fora.has('fav:'+e.k)).map(e => e.txt);
+  if (fav.length) corpo += `<div class="l-bloco fav"><h2><span class="dot d-fav"></span>Características genéticas favoráveis</h2>${lista(fav)}</div>`;
+  const dir = [['Longevidade','tLong'],['Emagrecimento','tEmag'],['Hipertrofia','tHip'],[$('lMul').textContent.replace('Direcionamento · ',''),'tMul']].filter(d => $(d[1]).value.trim());
+  if (dir.length) corpo += `<div class="l-bloco"><h2>Direcionamento personalizado</h2><div class="l-dir">${dir.map(d => `<div><b>${esc(d[0])}</b><p class="l-txt">${esc($(d[1]).value.trim())}</p></div>`).join('')}</div></div>`;
+  if ($('tObs').value.trim()) corpo += `<div class="l-bloco"><h2>Observação individualizada${$('tObsT').value.trim() ? ' · ' + esc($('tObsT').value.trim()) : ''}</h2><p class="l-txt">${esc($('tObs').value.trim())}</p></div>`;
+  if ($('tPar').value.trim()) corpo += `<div class="l-parecer"><h2>Parecer geral</h2><p class="l-txt">${esc($('tPar').value.trim())}</p></div>`;
+  const hoje = new Date().toLocaleDateString('pt-BR');
+  const resp = estado.laudos.map(l => l.responsavel).filter(Boolean)[0];
+  $('laudo').innerHTML = `<article class="folha">
+    <header class="l-topo"><img src="../logo-navy.png" alt="Instituto Muito Mais Que Medicina"><div class="r">Avaliação do teste genético<br>${esc(hoje)}</div></header>
+    <div class="l-corpo">
+      <h1 class="l-tit">Avaliação do teste genético</h1>
+      <div class="l-pac"><div><b>Paciente</b>${esc($('fPac').value)}</div><div><b>Idade</b>${esc($('fIdade').value)}</div><div><b>Laudo do laboratório</b>${esc($('fData').value)}</div><div><b>Painéis</b>${esc(paineis)}</div></div>
+      ${corpo}
+      <div class="l-ass"><div style="font-size:8.5pt;color:#4A4F63;max-width:85mm">Predisposição genética não é diagnóstico. Os achados mostram tendências que dependem de hábitos, ambiente e acompanhamento, e são interpretados pelo médico junto com a consulta e os exames laboratoriais.</div>
+        <div class="linha"><strong>${esc($('fMed').value)}</strong>${$('fCargo').value ? '<br>' + esc($('fCargo').value) : ''}<br>${esc($('fCrm').value)}</div></div>
+    </div>
+    <footer class="l-rodape">Avaliação elaborada pelo Instituto Muito Mais Que Medicina a partir do exame genético FullDNA (${esc(paineis)}${resp ? '; responsável técnico do laboratório: ' + esc(resp) : ''}). Documento sigiloso, de uso do paciente e do médico assistente.</footer>
+  </article>`;
+  $('laudo').style.display = 'block'; $('bImp').disabled = false;
+  $('laudo').scrollIntoView({ behavior: 'smooth' });
+}
+$('bGerar').onclick = () => {
+  if (!$('fMed').value) { alert('Escolha o médico que assina.'); $('fMedSel').focus(); return; }
+  if (!$('fCrm').value.trim() && !confirm('O médico escolhido está sem CRM no cadastro. Gerar mesmo assim?')) return;
+  gerar();
+};
+$('bImp').onclick = async () => { gerar(); await registrar(); window.print(); };
+
+// ===== Banco: médicos (vop_medicos, leitura pública dos ativos) e registro do laudo (gen_registrar_laudo) =====
+const SUPABASE_URL = window.SUPABASE_URL || 'https://vscsdgpfnrgrkgyrreni.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_J6ue9WwKBEgKVnfLYWbxdA_0zNlLmHj';
+const APP_VERSAO = '1.0';
+let MEDICOS = [];
+const H = { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' };
+async function carregaMedicos(){
+  const sel = $('fMedSel');
+  try {
+    const r = await fetch(SUPABASE_URL + '/rest/v1/vop_medicos?select=id,nome_completo,crm,cargo&ativo=eq.true&order=ordem', { headers: H });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    MEDICOS = await r.json();
+    sel.innerHTML = '<option value="">Escolha…</option>' + MEDICOS.map(m => `<option value="${esc(m.id)}">${esc(m.nome_completo)}${m.crm ? ' · ' + esc(m.crm) : ' · (sem CRM)'}</option>`).join('');
+  } catch (e) { console.error(e); sel.innerHTML = '<option value="">Não consegui carregar os médicos</option>'; }
+}
+function escolheMed(){ const m = MEDICOS.find(x => x.id === $('fMedSel').value); $('fMed').value = m ? m.nome_completo : ''; $('fCrm').value = m && m.crm ? m.crm : ''; $('fCargo').value = m && m.cargo ? m.cargo : ''; }
+$('fMedSel').onchange = escolheMed;
+carregaMedicos();
+
+function dadosDoLaudo(){
+  const itens = consolidar().map(i => ({ nome: i.nome, tipo: i.tipo, grupo: i.grupo || null, nivel: i.nivel, prioridade: i.p, fontes: i.fontes, no_laudo: !estado.fora.has(i.chave) }));
+  const f = favoraveis(consolidar());
+  const favs = [...f.sug, ...f.mais].filter(e => !estado.fora.has('fav:' + e.k)).map(e => e.txt);
+  const textos = {}; ['tLong','tEmag','tHip','tMul','tObsT','tObs','tPar'].forEach(k => { if ($(k).value.trim()) textos[k] = $(k).value.trim(); });
+  return {
+    paciente: $('fPac').value.trim(), idade: parseInt($('fIdade').value, 10) || null,
+    sexo: estado.laudos.map(l => l.sexo).filter(Boolean)[0] || null,
+    data_laudo_lab: $('fData').value.trim(), paineis: estado.laudos.map(l => l.painel),
+    laboratorio: 'FullDNA', medico_id: $('fMedSel').value || null, medico_nome: $('fMed').value, medico_crm: $('fCrm').value || null,
+    itens, favoraveis: favs, textos, gerado_por: 'app', app_versao: APP_VERSAO
+  };
+}
+async function registrar(){
+  const msg = $('msgReg');
+  try {
+    const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/gen_registrar_laudo', { method: 'POST', headers: H, body: JSON.stringify({ p: dadosDoLaudo() }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await r.text()).slice(0, 200));
+    msg.innerHTML = '<span class="ok-c">Laudo registrado.</span>';
+    return true;
+  } catch (e) { console.error(e); msg.innerHTML = '<span class="erro">Laudo gerado (registro não confirmado).</span>'; return false; }
+}
+
+window.__portal = { estado, gerar, consolidar, dadosDoLaudo };
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+Versão em Português
+Nutrição Funcional
+
+Dados do paciente
+Nome Paciente Demonstração
+Idade 40
+Sexo F
+Data da coleta
+Data da emissão 01/01/2027
+Prescritor DOUTOR DEMONSTRACAO
+Convênio
+Responsável Técnico: Dr. Laboratório Fictício
+2- PRIORIDADE DE PRESCRIÇÃO
+Necessidades Benefícios Tendências
+• Vitamina C
++
+• Benefício do Chá Verde
++
+• Insônia com Cafeína
++
+• Magnésio
+• Zinco
+++
+• Benefício da Glutationa
+++
+• Glicação
+• Ansiedade
+• Deciência de Elastina
+++
+• Vitamina D
++++
+• Benefício da Uridina
++++
+• Nível de Colesterol LDL
+• Nível de Glicose no
+Sangue
++++
+• Iodo
+++++
+• Força Muscular
+• Benefício do Resveratrol
+++++
+• Diabetes Tipo 2
+++++
+
+3- CONDIÇÕES E CONDUTAS

@@ -1,0 +1,30 @@
+SAÚDE DA MULHER
+VERSÃO EM PORTUGUÊS
+Dados do paciente
+Nome Paciente Demonstração
+Idade 40
+Sexo F
+Data da coleta
+Data da emissão 01/01/2027
+Prescritor DOUTOR DEMONSTRACAO
+Convênio
+Responsável Técnico: Dr. Laboratório Fictício
+RESUMO DOS RESULTADOS
+1. Sistema Imunológico
+Esta sessão indica qual a TENDÊNCIA GENÉTICA do indivíduo.
+IL-6Você tem uma tendência genética ALTA de ter níveis elevados de IL-6 ALTO
+GlicaçãoVocê tem uma tendência genética MÉDIA de fazer muita glicação MÉDIO
+De ciência da Metilenotetrahidrofolato redutase (MTHFR)Você tem uma tendência genética BAIXA de ter de ciência de De ciência da Metilenotetrahidrofolato redutase
+(MTHFR)
+BAIXO
+2. Sistema Cardiocirculatório
+Esta sessão indica qual a TENDÊNCIA GENÉTICA do indivíduo.
+Nível de Colesterol (LDL)Você tem tendência genética ALTA de ter o seu Colesterol LDL elevado ALTO
+Infarto Agudo do MiocárdioVocê tem tendência genética BAIXA de ter um Infarto BAIXO
+9. Sistema Neurológico
+Doença de AlzheimerVocê tem uma tendência genética BAIXA de desenvolver Doença de Alzheimer BAIXO
+14. Envelhecimento
+Longevidade (quantidade)Você tem tendência genética ALTA de ter uma vida mais longa ALTO
+1. Sistema Imunológico
+ALTO
+Descrição detalhada que não deve ser lida como resumo.

@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="escuro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>IMMQM · Laudo VOP</title>
+<script>try{const t=localStorage.getItem('immqm_tema');if(t)document.documentElement.dataset.tema=t;}catch(e){}</script>
+<!-- identidade visual compartilhada (immqm-ui v1) -->
+<link rel="stylesheet" href="https://immqm-ui.netlify.app/v1/immqm.css">
+<script src="https://immqm-ui.netlify.app/v1/immqm-shell.js"></script>
+<script>IMMQM.cabeca({titulo:'IMMQM · Laudo VOP',appNome:'IMMQM Laudo VOP'})</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+/* ===== casca do gerador: só layout, cores e fontes vêm do kit ===== */
+.vwrap{max-width:980px;margin:0 auto;padding:22px 20px 60px}
+.vhead{display:flex;align-items:center;gap:18px;margin-bottom:22px;flex-wrap:wrap}
+.vhead img{height:46px}
+.vhead .tit{flex:1;min-width:200px}
+.vhead h1{font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:28px;margin:0;color:var(--ink)}
+.vhead .mono{display:block;margin-bottom:4px}
+.vhead .acoes{display:flex;gap:8px;align-items:center}
+.card h2{font-size:22px;display:flex;align-items:center;gap:12px;margin-bottom:2px}
+.card .n{width:28px;height:28px;border-radius:50%;background:var(--gold);color:#0A1636;font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.card .hint{color:var(--mut);font-size:14px;margin:0 0 16px 40px}
+.card .corpo{margin-left:40px}
+.grid3{gap:12px 16px}
+.drop{border:2px dashed var(--line2);border-radius:16px;padding:28px;text-align:center;color:var(--mut);cursor:pointer;transition:.15s;background:var(--field);font-size:15px}
+.drop small{display:block;margin-top:4px;font-size:13px}
+.drop:hover{border-color:var(--gold);color:var(--acc)}
+.drop.has{border-style:solid;border-color:var(--ok);color:var(--ok);background:var(--okbg)}
+.msg.warn{background:var(--warnbg);color:var(--warnink)}
+.resultchip{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;padding:6px 14px;border-radius:999px;margin-top:6px;font-family:"IBM Plex Mono",monospace;letter-spacing:.5px}
+.hidden{display:none!important}
+.actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:6px}
+#previewBox{padding:24px 12px;background:var(--bg);display:flex;justify-content:center;overflow-x:auto}
+#previewBox #laudo{transform:scale(.9);transform-origin:top center;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+/* o laudo é papel: não segue tema nem regras globais do kit */
+#laudo{color-scheme:light}
+#laudo table.tech td{border:0}#laudo tr:hover td{background:transparent}
+@media(max-width:700px){.card .hint,.card .corpo{margin-left:0}.grid3{grid-template-columns:1fr 1fr}.vhead h1{font-size:24px}}
+@media(max-width:460px){.grid3{grid-template-columns:1fr}}
+/* v3.3: força a impressão das cores do laudo mesmo com "Gráficos de plano de fundo"
+   desligado no diálogo de impressão do navegador (causa do laudo sem cores de 17/11). */
+#laudo,#laudo *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+@media print{
+ *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+ body{background:#fff}
+ .noprint{display:none!important}
+ #previewBox{padding:0;background:#fff}
+ #previewBox #laudo{transform:none;box-shadow:none}
+ @page{size:A4;margin:0}
+}
+/* ===================== LAUDO (idêntico à skill) ===================== */
+#laudo{--black:#000000;--gold-light:#F0C964;--gold-dark:#895500;--l-navy:#061941;--navy2:#08235A;--l-green:#1B9E4B;--green-bg:#d7f5e1;--gold-mid:#F0A202;--gold-txt:#8a5600;--gold-bg:#fff0c2;--l-red:#E12D2D;--l-red-bg:#fbdada;--gray:#5c5c5c;--seg-green:#22C55E;--seg-gold:#FFD500;--seg-red:#FF3B30;
+ font-family:'Helvetica Neue',Arial,sans-serif;color:#1a1a1a;font-size:14.5px;background:#fff;}
+#laudo .page{width:210mm;background:#fff;padding:0 0 6px 0;margin:0 auto;}
+#laudo .top-bar{height:7px;background:linear-gradient(90deg,var(--black),var(--l-navy) 60%,var(--black));}
+#laudo .report-head{background:#fff;padding:14px 36px 12px 36px;display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid;border-image:linear-gradient(90deg,var(--gold-light),var(--gold-dark)) 1;}
+#laudo .report-head img.logo{height:34px;display:block;}
+#laudo .report-head .doc-tag{text-align:right;font-size:9.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--gold-dark);font-weight:700;}
+#laudo .report-head .doc-tag .sub{display:block;color:var(--gray);font-size:9px;letter-spacing:.6px;margin-top:2px;font-weight:500;}
+#laudo .report-body{padding:12px 40px 4px 40px;}
+#laudo .title-row{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid #eee;padding-bottom:9px;margin-bottom:15px;}
+#laudo .report-title{font-family:Georgia,serif;font-size:22px;font-weight:700;color:var(--l-navy);}
+#laudo .title-meta{font-size:12.5px;color:var(--gray);text-align:right;line-height:1.6;}
+#laudo .result-banner{display:flex;align-items:center;gap:16px;border-radius:9px;padding:12px 18px;margin-bottom:10px;border-left:6px solid;}
+#laudo .result-banner.green{background:var(--green-bg);border-color:var(--l-green);}
+#laudo .result-banner.gold{background:var(--gold-bg);border-color:var(--gold-mid);}
+#laudo .result-banner.red{background:var(--l-red-bg);border-color:var(--l-red);}
+#laudo .result-icon{width:48px;height:48px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-family:Georgia,serif;font-weight:700;font-size:24px;}
+#laudo .result-banner.green .result-icon{background:var(--l-green);}
+#laudo .result-banner.gold .result-icon{background:var(--gold-mid);}
+#laudo .result-banner.red .result-icon{background:var(--l-red);}
+#laudo .result-text .r-title{font-family:Georgia,serif;font-weight:700;font-size:17px;}
+#laudo .result-banner.green .r-title{color:var(--l-green);}
+#laudo .result-banner.gold .r-title{color:var(--gold-txt);}
+#laudo .result-banner.red .r-title{color:var(--l-red);}
+#laudo .result-text .r-sub{font-size:13px;color:#333;margin-top:4px;line-height:1.45;}
+#laudo .age-card{display:flex;gap:0;border:1px solid #e6e6e6;border-radius:9px;overflow:hidden;margin-bottom:10px;}
+#laudo .age-box{flex:1;padding:11px 16px;text-align:center;}
+#laudo .age-box.divider{border-left:1px solid #e6e6e6;}
+#laudo .age-num{font-family:Georgia,serif;font-size:34px;font-weight:700;color:var(--l-navy);line-height:1;}
+#laudo .age-label{font-size:10.5px;color:var(--gray);text-transform:uppercase;letter-spacing:.4px;margin-top:5px;}
+#laudo .age-box.highlight .age-num{color:var(--l-green);}
+#laudo .stat-row{display:flex;gap:12px;margin-bottom:10px;}
+#laudo .stat-card{flex:1;background:#faf9f6;border:1px solid #ececec;border-radius:8px;padding:9px 10px;text-align:center;}
+#laudo .stat-value{font-family:Georgia,serif;font-size:19px;font-weight:700;color:var(--l-navy);}
+#laudo .stat-note{font-size:9.5px;color:var(--gold-dark);font-weight:600;margin-top:2px;}
+#laudo .stat-label{font-size:9.5px;color:var(--gray);text-transform:uppercase;letter-spacing:.3px;margin-top:5px;}
+#laudo .section-label{font-family:Georgia,serif;font-weight:700;font-size:13px;color:var(--gold-light);background:var(--black);display:inline-block;padding:4px 13px;border-radius:3px;margin:12px 0 7px 0;letter-spacing:.4px;}
+#laudo .gauge-wrap{margin:6px 0 9px 0;}
+#laudo .gauge-title{font-size:12.5px;font-weight:600;color:var(--l-navy);margin-bottom:7px;}
+#laudo .gauge-track{position:relative;}
+#laudo .gauge{position:relative;height:22px;border-radius:4px;display:flex;overflow:hidden;}
+#laudo .gauge .seg{height:100%;}
+#laudo .gauge-dot{position:absolute;top:11px;width:15px;height:15px;border-radius:50%;background:#fff;border:2.5px solid var(--l-navy);transform:translate(-50%,-50%);box-shadow:0 0 0 1px rgba(0,0,0,.18);}
+#laudo .gauge-badge-row{position:relative;height:20px;margin-top:5px;}
+#laudo .gauge-badge{position:absolute;top:0;transform:translateX(-50%);background:var(--l-navy);color:#fff;font-size:9.5px;font-weight:700;padding:2.5px 10px;border-radius:10px;white-space:nowrap;}
+#laudo .gauge-legend{display:flex;justify-content:space-between;font-size:10px;color:var(--gray);margin-top:6px;}
+#laudo .plain p{font-size:13px;line-height:1.5;margin:0 0 7px 0;text-align:justify;}
+#laudo .reco-list{font-size:13px;line-height:1.55;padding-left:0;margin:0 0 4px 0;list-style:none;}
+#laudo .reco-list li{padding-left:22px;position:relative;margin-bottom:4px;}
+#laudo .reco-list li::before{content:"\2713";position:absolute;left:0;top:0;color:var(--l-green);font-weight:700;}
+#laudo .notes-box{border:1px dashed #ccc;border-radius:7px;padding:8px 18px;margin-top:10px;}
+#laudo .notes-title{font-size:9.5px;color:#999;text-transform:uppercase;letter-spacing:.4px;font-weight:700;margin-bottom:5px;}
+#laudo .notes-auto{font-size:11.5px;line-height:1.42;color:#444;font-style:italic;margin-bottom:7px;}
+#laudo .notes-line{border-bottom:1px solid #e4e4e4;height:14px;}
+#laudo .signature{margin-top:10px;text-align:center;font-size:11.5px;}
+#laudo .signature .line{width:200px;border-top:1px solid #444;margin:10px auto 4px auto;}
+#laudo .cta-band{margin-top:10px;border-radius:9px;padding:9px 18px;background:linear-gradient(120deg,#000,var(--navy2));color:#fff;display:flex;align-items:center;gap:16px;border-left:5px solid var(--gold-mid);}
+#laudo .cta-band.urgent{border-left-color:var(--l-red);}
+#laudo .cta-icon{width:34px;height:34px;border-radius:50%;flex:none;background:rgba(255,255,255,.12);color:var(--gold-light);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;}
+#laudo .cta-band.urgent .cta-icon{color:#ff8a8a;}
+#laudo .cta-headline{font-family:Georgia,serif;font-size:13.5px;font-weight:700;color:var(--gold-light);}
+#laudo .cta-band.urgent .cta-headline{color:#ff8a8a;}
+#laudo .cta-sub{font-size:11.5px;line-height:1.45;color:#e8e8e8;margin-top:3px;}
+#laudo .legal-note{margin-top:9px;border-left:3px solid var(--gold-mid);background:#fbfaf6;border-radius:0 6px 6px 0;padding:7px 12px;font-size:9.8px;line-height:1.45;color:#4a4a4a;}
+#laudo .legal-note b{color:var(--l-navy);}
+#laudo .tech-box{margin-top:8px;border-top:1px dashed #ccc;padding-top:6px;}
+#laudo .tech-title{font-size:9.5px;font-weight:700;color:#999;text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px;}
+#laudo table.tech{width:100%;border-collapse:collapse;font-size:9.5px;color:#888;}
+#laudo table.tech td{padding:2.5px 6px 2.5px 0;}
+#laudo table.tech td .v{font-weight:600;color:#666;}
+#laudo .footer{margin-top:8px;padding-top:6px;border-top:2px solid;border-image:linear-gradient(90deg,var(--gold-light),var(--gold-dark)) 1;display:flex;justify-content:space-between;align-items:center;}
+#laudo .footer .fname{font-family:Georgia,serif;font-size:10.5px;font-weight:700;color:var(--l-navy);}
+#laudo .footer .funit{font-size:9px;color:var(--gray);}
+#laudo .disclaimer{margin-top:5px;font-size:8.2px;color:#aaa;line-height:1.35;}
+
+</style>
+</head>
+<body>
+<script>IMMQM.sprite()</script>
+<div class="vwrap noprint">
+ <div class="vhead">
+  <img class="so-escuro" src="https://immqm-ui.netlify.app/v1/img/logo-ouro.png" alt="Instituto Muito Mais Que Medicina"><img class="so-claro" src="https://immqm-ui.netlify.app/v1/img/logo-navy.png" alt="Instituto Muito Mais Que Medicina">
+  <div class="tit"><span class="mono">Velocidade da Onda de Pulso · rigidez arterial</span><h1>Gerador de laudo VOP</h1></div>
+  <div class="acoes"><button class="ib" id="bTema" aria-label="Mudar tema"></button><button class="btn o s" id="btnLimpar" title="Apaga os dados do laudo anterior">Limpar dados</button></div>
+ </div>
+ <div class="card">
+  <h2><span class="n">1</span> Médico responsável pelo laudo</h2>
+  <p class="hint">Escolha quem vai assinar. Nome, cargo e CRM entram automaticamente na assinatura.</p>
+  <div class="f corpo" style="max-width:520px">
+   <label for="medico">Médico</label>
+   <select id="medico"><option value="">Carregando médicos…</option></select>
+   <div id="crmWarn" class="msg warn hidden">Este médico está sem CRM cadastrado — o laudo sairá sem CRM.</div>
+  </div>
+ </div>
+
+ <div class="card">
+  <h2><span class="n">2</span> PDF do exame (Arteris)</h2>
+  <p class="hint">Anexe o PDF exportado pelo aparelho. Os dados são lidos automaticamente.</p>
+  <div class="corpo">
+   <div id="drop" class="drop">Clique para selecionar o PDF do exame<small>ou arraste o arquivo aqui</small></div>
+   <input id="file" type="file" accept="application/pdf" class="hidden">
+   <div id="parseMsg"></div>
+  </div>
+ </div>
+
+ <div class="card hidden" id="step3">
+  <h2><span class="n">3</span> Conferir os dados</h2>
+  <p class="hint">Confira e ajuste se necessário. A classificação é recalculada automaticamente.</p>
+  <div class="corpo">
+   <div class="grid3">
+    <div class="f"><label>Paciente</label><input type="text" id="f_nome"></div>
+    <div class="f"><label>Idade</label><input type="text" id="f_idade"></div>
+    <div class="f"><label>Sexo</label><input type="text" id="f_sexo"></div>
+    <div class="f"><label>Data de nascimento</label><input type="text" id="f_nasc"></div>
+    <div class="f"><label>Data do exame</label><input type="text" id="f_data"></div>
+    <div class="f"><label>Nº do exame</label><input type="text" id="f_exame"></div>
+    <div class="f"><label>Fumante</label><input type="text" id="f_fumante"></div>
+    <div class="f"><label>VOP (m/s)</label><input type="text" id="f_vop"></div>
+    <div class="f"><label>VOP mín (IC)</label><input type="text" id="f_voplo"></div>
+    <div class="f"><label>VOP máx (IC)</label><input type="text" id="f_vophi"></div>
+    <div class="f"><label>Idade vascular</label><input type="text" id="f_iv"></div>
+    <div class="f"><label>AIx@75 (%)</label><input type="text" id="f_aix"></div>
+    <div class="f"><label>AIx mín</label><input type="text" id="f_aixlo"></div>
+    <div class="f"><label>AIx máx</label><input type="text" id="f_aixhi"></div>
+    <div class="f"><label>FC (bpm)</label><input type="text" id="f_fc"></div>
+    <div class="f"><label>PA sistólica</label><input type="text" id="f_pas"></div>
+    <div class="f"><label>PA diastólica</label><input type="text" id="f_pad"></div>
+    <div class="f"><label>PSc central</label><input type="text" id="f_psc"></div>
+    <div class="f"><label>PDc central</label><input type="text" id="f_pdc"></div>
+    <div class="f"><label>PPc central</label><input type="text" id="f_ppc"></div>
+    <div class="f"><label>Débito cardíaco</label><input type="text" id="f_dc"></div>
+    <div class="f"><label>RVP</label><input type="text" id="f_rvp"></div>
+    <div class="f"><label>Índice cardíaco</label><input type="text" id="f_ic"></div>
+    <div class="f"><label>Altura (cm)</label><input type="text" id="f_altura"></div>
+    <div class="f"><label>Peso (kg)</label><input type="text" id="f_peso"></div>
+   </div>
+   <div id="ivInfo" class="msg hidden" style="margin-top:8px;line-height:1.5"></div>
+   <div id="avisoMenor" class="msg warn hidden">Paciente menor de 18 anos: a avaliação usará a referência pediátrica do próprio aparelho (idade e sexo), e não a tabela de adultos. Confira idade e sexo antes de gerar.</div>
+   <div style="margin-top:14px">Classificação: <span id="resChip" class="resultchip">—</span></div>
+   <label for="f_reemissao" style="display:flex;gap:10px;align-items:center;margin-top:14px;font-size:13.5px;cursor:pointer"><input type="checkbox" id="f_reemissao" style="width:18px;height:18px"> Reemissão: este laudo substitui o emitido anteriormente para o mesmo exame</label>
+   <div class="actions" style="margin-top:16px;"><button class="btn" id="btnGerar">Gerar laudo</button></div>
+  </div>
+ </div>
+
+ <div class="card hidden" id="step4">
+  <h2><span class="n">4</span> Laudo pronto</h2>
+  <p class="hint">Confira a prévia. "Baixar / Imprimir PDF" abre a impressão — escolha "Salvar como PDF".</p>
+  <div class="corpo">
+   <div class="actions">
+    <button class="btn" id="btnPrint">Baixar / Imprimir PDF</button>
+    <button class="btn o" id="btnVoltar">Editar dados</button>
+    <button class="btn o" id="btnNovo">Novo laudo</button>
+    <span id="saveMsg"></span>
+   </div>
+  </div>
+ </div>
+</div>
+
+<div class="noprint" style="text-align:center;font-size:11px;color:#8a94a3;margin:4px 0 18px">Gerador de laudo VOP · versão 3.7 (22/11/2026)</div>
+<div id="previewBox" class="hidden">
+ <div id="laudo"><div class="page">
+  <div class="top-bar"></div>
+  <div class="report-head">
+   <img class="logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABe4AAAHYCAYAAAA77XhkAABqIUlEQVR4nO3dT3LbVto37Luf6glH0rcCq6s4N3sFZq/AesYcmFlBmBWEWUGUFYQecNzyCppeQVNzVj3UCl5pxGG+AQ5jWtEfgARwQPK6qlSxHejgFkWAwA83Dv72xx9/BAAAAAAA0A3/k7sAAAAAAADgG8E9AAAAAAB0iOAeAAAAAAA6RHAPAAAAAAAdIrgHAAAAAIAOEdwDAAAAAECHCO4BAAAAAKBDBPcAAAAAANAhgnsAAAAAAOgQwT0AAAAAAHSI4B4AAAAAADpEcA8AAAAAAB0iuAcAAAAAgA4R3AMAAAAAQIf8PXcBcI56/dHwyT9dRsSgxlUsnvz9YbOaL2scHwAAAABoyN/++OOP3DXASdgJ4wdRBPGX8S2Mv4yI9+1W9Kq7iHhIf16mPz+kP8dmNV+0XhEAAAAAEBGCeyit1x9dRcRVRAzTPw2je4F83b6m/y7iW7C/3qzm6zzlAAAAAMDpE9zDE73+aBBFQD9IX1dx2uH8vu4iYh1FmL+MItBf5isHAAAAAE6D4J6zlqa3GcS3gP5DvmpOxtf4FuYvhfkAAAAAUI3gnrORproZRhHSD0MXfZt2w/yFqXYAAAAA4GWCe05WmvJmuPN1ka8anriPFOJHEeQvcxYDAAAAAF0iuOdkCOqP2mOkED8ibnXkAwAAAHDOBPccrV5/dBkR11GE9NchqD8l95FC/Cg68h9yFgMAAAAAbRLcc1RSV/11+jJH/fn4Gt9C/GXeUgAAAACgWYJ7Oq/XH13Ht676dzlroRPuowjxZ0J8AAAAAE6R4J5OSmH99ssUOLzkzyl1Nqv5bd5SAAAAAKAegns6Q1jPgXTiAwAAAHASBPdkleasH4dpcKjXNsS/2azm67ylAAAAAEA1gnta1+uPLqMI68fhAbM07y4ibqKYTuchbykAAAAA8DbBPa1JU+GMI+Jj3ko4Y5+jmEpnkbsQAAAAAHiJ4J5G9fqjq/jWXW8qHLriPoou/JkufAAAAAC6RnBPI3r90TCKsP5T3krgTZ+jmAt/mbsQAAAAAIgQ3FOzXn80johJmLue4/M1ig78We5CAAAAADhvgnsOlh42O0lfFzlrgRrcR8Qsii78h7ylAAAAAHCOBPfsLc1fPw3T4XCaHuNbgL/OWwoAAAAA50RwT2Xmr+cMfY6IqQAfAAAAgDYI7iktBfbTiPiQtxLIRoAPAAAAQOME97xJYA9/IcAHAAAAoDGCe14ksIc3CfABAAAAqJ3gnr/o9UeDiLgJgT2UJcAHAAAAoDaCe/7U64+uouiw99BZ2M/niJhsVvOH3IUAAAAAcLwE90SvP7qMIrD/MW8lcBIeo7hj5UaADwAAAMA+BPdnrtcfTSNiEhEXeSuBk/MYRff9LHchAAAAABwXwf2Z6vVH11F0Bb/LWwmcvLsoAvxF7kIAAAAAOA6C+zPjwbOQzZcoAvx17kIAAAAA6DbB/Zkwjz10wmMUc99PcxcCAAAAQHcJ7s9Arz8aR9Flbx576Ib7iBibPgcAAACA5wjuT1ivP7qKiFmYFge66ksUAf5D7kIAAAAA6I7/yV0Azej1R9OI+L8Q2kOXfYyIda8/muQuBAAAAIDu0HF/Ynr90TCKaXHe560EqOhrFN3369yFAAAAAJCX4P5EePgsnIxfPLwWAAAA4LwJ7k9A6rKfRcS7vJUANbmLovt+mbsQAAAAANonuD9iuuzh5Om+BwAAADhDgvsj1euPBlF02ZvLHk6bue8BAAAAzsz/5C6A6nr90TQi/htCezgHHyJi2euPxrkLAQAAAKAdOu6PSK8/uoqiy/5D3kqATL5E0X3/kLsQAAAAAJqj4/5I9Pqj64hYhtAeztnHKLrvh7kLAQAAAKA5Ou47zgNogRd4cC0AAADAiRLcd5gH0AJv+BoR16bOAQAAADgtpsrpqDQ1ziKE9sDLPkTE2tQ5AAAAAKdFcN9Bvf7oJiL+HREXmUsBuu8iIv7T648muQsBAAAAoB6myumQNJ/9InTZA/v5EhFjU+cAAAAAHDcd9x2R5rNfh9Ae2N/HiFik/QkAAAAAR0pw3wG9/mgcEf8NU+MAh3sfRXh/nbsQAAAAAPYjuM+s1x/NIuL33HUAJ+UiIv5t3nsAAACA42SO+0zSfPa3EfEhbyVH7+tmNR/mLoJm9PqjRdhGDvU5IibmvQcAAAA4HjruM0jzTy9CIAk071MUU+dc5i4EAAAAgHIE9y3bCe09hBZoy/uIWHpoLQAAAMBxENy3yENogYzeRdF5P8xdCAAAAACvE9y3JD0k0kNogZwuIuI/6SIiAAAAAB0luG9Brz+aRcSvuesASH5PFxMBAAAA6CDBfcNSaP8pdx0AT/ya9k8AAAAAdMzfcxdwqnr90WV4CC3QbZ96/VFsVvNx7kIAAAAA+EbHfQOE9sAR+dTrj27TfgsAAACADtBxXzOhfTf1+qNF7hr4znKzmk9yF8GfPkbEotcfDTer+UPuYgAAAADOneC+Rr3+aBARtxHxLm8lPOND7gKg496H8B4AAACgE0yVU5MU2i9CaA8cr214f5m7EAAAAIBzJrivwU5of5G3EoCDCe8BAAAAMhPcH0hoD5wg4T0AAABARoL7AwjtgRMmvAcAAADIRHC/J6E9cAaE9wAAAAAZCO73ILQHzojwHgAAAKBlgvuKev3RVQjtgfMivAcAAABokeC+ghRa3YbQHjg/wnsAAACAlgjuS0ph1SKK8ArgHL2PYj8IAAAAQIME9yUI7QH+9L7XH81yFwEAAABwygT35dyG0B5g65PwHgAAAKA5gvs3pHDqQ+46ADrmU68/usldBAAAAMApEty/IoX2n3LXAdBRP/b6o3HuIgAAAABOjeD+BSmMEtoDvO73Xn90nbsIAAAAgFMiuH9GCu1/z10HwJGY9fqjQe4iAAAAAE6F4P6JFD7dZC4D4JhcRMSi1x9d5S4EAAAA4BQI7nf0+qPLiFhEEUIBUN5FRNym/SgAAAAABxDcJ0J7gIO9j4hZ7iIAAAAAjp3g/ptZFKETAPv72OuPbnIXAQAAAHDMBPcR0euPphHxMXcdACfix/SQbwAAAAD2cPbBfQqXfs5dB8CJ+T097BsAAACAis46uE+h0k3mMgBO1cLDagEAAACqO9vgPoVJs/AwWoCmXETx0G8AAAAAKjjb4D48jBagDe89rBYAAACgmrMM7j2MFqBVHlYLAAAAUMHZBfe9/mgYHkYL0LYbD6sFAAAAKOesgvs0r/1t5jIAztFFRMw8rBYAAADgbWcV3EcR2nsYLUAe7yPiJncRAAAAAF13NsF9mtf+Q+46AM7cp15/dJ27CAAAAIAuO4vg3rz2AJ0y6/VHV7mLAAAAAOiqkw/u03zKs8xlAPDNRXjeCAAAAMCLTj64jyK0f5e7CAC+8z5NYQYAAADAEycd3Kd5lD/mrgOAZ/2cpjIDAAAAYMfJBvdp/uRZ5jIAeN0sTWkGAAAAQHKywX0Uof1F7iIAeNW7iJjmLgIAAACgS04yuO/1R5OI+JC7DgBK+dGUOQAAAADfnFxwn6bImWYuA4BqTJkDAAAAkJxccB+myAE4RqbMAQAAAEhOKrg3RQ7AUTNlDgAAAECcUHBvihyAk2DKHAAAAODsnUxwH6bIATgFpswBAAAAzt5JBPe9/ug6TJEDcCp+7PVHg9xFAAAAAORy9MF9mlJhlrkMAOo1y10AAAAAQC5HH9xHMaWCKXIATsv79MBxAAAAgLNz1MF9mkrhx9x1ANCIaXrwOAAAAMBZOergPkylAHDKLiLiJncRAAAAAG072uC+1x+NI+J97joAaNTHXn80zF0EAAAAQJuOMrhPD6S9yVwGAO2Y5S4AAAAAoE1HGdyHB9ICnJN3HlQLAAAAnJOjC+7Tgwo9kBbgvEzT3VYAAAAAJ+/ogvswZQLAObqI4m4rAAAAgJN3VMF9ekDhh9x1AJDFj+muKwAAAICTdlTBfei2Bzh3N7kLAAAAAGja0QT3vf5oHBHvctcBQFYf091XAAAAACfrKIL79EDCaeYyAOiGae4CAAAAAJp0FMF9RExCtz0AhQ+9/ug6dxEAAAAATel8cJ+67SeZywCgW25yFwAAAADQlM4H91GE9he5iwCgU96lZ58AAAAAnJxOB/e67QF4xTR3AQAAAABN6HRwH7rtAXiZrnsAAADgJHU2uNdtD0AJ09wFAAAAANSts8F96LYH4G267gEAAICT8/fcBTxHtz0AFUwjYpa5BoCT0OuPBhFxmf56GRGDmoZeRsTDk39bb1bzdU3jAwBQoyfHhRERw2cWu0pfb3mI4njwpX972KzmT///2etkcB+67QEo712vPxpvVvNZ7kIAui6dgF1FEchf7Xy9y1TP7l8f4/sTuoc3/r613KzmD3XWBQBwylLT9CB9Xe789yqaOy78+EZN2z/eRXHct4hvx39n2fDRueBetz2chctefzQss1zDdXA6pqHrHuA7vf7oKorOqEH67/t81ZRyEREfnvzbqyd4yS/hmScAAM9K+csgvjVvPD3e6prtMet3dfb6o22Tx2L731Nv3uhccB+67eEcvI+I/+QugpPyrtcfXW9W89vchdCcdMA5rHHIxWY1X9Q43qt26t9dp1tCG5CefXFVw1DrY7ubp9cfXUfEdRTvtSxd9McmXeAYZy6D6maHdN517TPF+/Co7f1Z0bX34Snr0rFBrz+a1lAH7TqqbSsdDw6i2L90PaSvYtvk8efP1OuP7qM4v7qNEwzyuxjcj3MXAMBRmkTxYc3pGkbEzzWPuah5vNcMo6j/u5/hjalC1unrpb+bIuR546jnJOVrHMHdPDth/XVogNnHVdS/b6F5i/h+f1jVMLr1mXIV3ofH6pDPimF06314ysbRnWMD2/pxWuQu4CXp4u91+jqloL6MdxHxKX1Frz/6GkUucHsKU+t0KrhPV0B1BgGwjw+9/mh4TJ0Q8IynU4W8eeC9E/w/RsRQB/952JlechyOnwEAzspOWD+O7k+H2KZtR/6vKcSfRRHiP+Qsal+dCu7D3JQAHGYSHe6EgIZdRMRtrz8aHOuBKW/bCewnobseAOCspDstx1HuOUDnbhvi3/T6o1lE3BxbF/7/5C5gK83tplsIgEN8TJ0HcK7eRcQihbucmF5/NIliapCfQ2gPAHAWev3RZa8/Gvf6o3VE/DuE9lVdRMSPEfF/vf7oNmXQR6EzwX3otgegHtPcBUBm7yPiJncR1KfXHw16/dEyIn4NgT0AwNlIDzNeR8TvoeG5Dh8j4j+9/mhxDE1/nQju0wt1bg9PAKAZ17qNIT71+qOb3EVwuPQMqEWYuxQA4GzsdNi707IZH6LowJ91OT/oRHAfuiMBqM9FFHP+wbn7MYW+HKk0F+fv4WQNAOAspDstF6HDvi2fImLd1fOm7MF9uqpxnbkMAE7LJHcB0BG/pwdYcWRSaP8pdx0AALQjTYvz3zArSdsuojhv6tyzwrIH91F0ReoiAqBO74SV8KdZrz8a5C6C8oT2AADnIz18dhHFtDjk8yGK7vvr3IVsdSG4n+QuAICTNM5dAHTERUR0rnuE56VnEwjtAQDOQGqwWYcu+664iIh/p7sfsssa3Pf6o2GYrwmAZnw8hqfEQ0uE90cgdff8mLsOAACal+ZV/2+YiaSLfk53wWaVu+N+nHn9AJy2ce4CoEPeR8QsdxE8L11UmWUuAwCAFqTQ/vfcdfCqT73+aJmz+envuVacfmi3AQPQpHFETDPXAF3ysdcfzTar+Th3IfzFLPJ2W91FxEP68zp9VTF88vfLKC4WAQCw44hD+8eIWO78fRnfjh/LuEpf2z8fwyws76O4c3m4Wc0f2l55tuA+dEEC0Lx3vf7oerOa3+YuBDrkU68/WmxW81nuQiik6SM/trS6+4hYRHGitYyIZRsnIWnqsqv018uIGOz87+HOn83vCgCcrI6H9ndRNG8sowjklxERm9V80dQKU2P3IH1dpf927XgwW3gvuAfg1F1HxG3mGqBrfu/1Rw8uanXGtOHx76Lo6L/drObrhtf1rLTe3XXfvvU96WFtl+mvV/Et+N+6jOLkbh2HeYiIrweO0barqLdL7T4Ofx3b9pC7gJo9hPfh1tOOzq5b5i6Ao3Ns2/pl1HsX3bFt4xE1fUamZo2uhPZ3UfweFlE0cixzFJGC8EX6+lM6DhzufOV+DsD7iLiJlvPsLMF9evHdOgtAGz71+qNJjtvaoONmqWtkmbuQc5aOi5vqKvoaEdMmu6Sa1NZ7M61n2Ma66tLrj6YR8XONQ842q/m0xvGoyPvwT48R4bOJk7ZZzYe5a6gihc3/qXHI5bG9BnVIx3y3mcv4kmpY5GrmKCt9DiyjCMuj1x9dR9GUdx35QvxPqflp0tYKc3XcjzOtF4DzdB0e+ghPXURxy+eg6wfuJ27S0Lg/bVbzm4bGBmiC0B44SWk6mFnkCZzvogi/b4+5mS3dKXwb8ed0Q+PIM6XOj73+aNnWtKP/08ZKnjHOtF4AztMkdwHQURcRcZtOJsjjuoExfxDaA0foRmgPnKhptD/zyOeI+OdmNR9sVvPZMYf2T6WfZxgR/4ri52zbTXp+U+NaD+7TrQ255yUC4Ly8b+uDFY7Q+8h/2+5ZSree131c/IMHDwMAdEM63vuxxVV+iYh/bFbz8alfDN2s5ovNaj6OIsBv89kRF9HSHf05Ou6vM6wTAMa5C4AO+9Drj2a5izhDw5rH+yK0BwDolFlL67mPiH9tVvPrc5sGMwX4w4j4IYpp19rwodcfTZpeSavBfboN+7rNdQJAMs5dAHTcpzYOPvnOsObxJjWPBwDAntJDvN+1sKrfImKwWc0XLayrs1IDy1W0130/bfrO/rY77q/DNDkA5PGu1x8NchcBHfdretgT7RjUONbnc+uuAgDoqtS8PGl4NY8R8b+b1XxySnPYH2Kzmj+k7vtfWljdRRTPL2hMjuAeAHIZ5y4AjsCNi1zNSydzdTa03NY4FgAAh5lEs83LjxEx3Kzmtw2u42htVvNptDN1zqf0HINGtBbcp5OTj22tDwCecZ27ADgCFxGxEN43blDzeIuaxwMAYA8tdNtvQ/tlg+s4emnqnGE0H95Pmxq4zY776xbXBQDPMV0OlHMREbN00kH33bs9GgCgM8bRXLe90L6C9DoNG17Nh6ZyBsE9AOdmnLsAqEEbcza+D13cTRrWONa6xrEAADjMpMGxhfYVpdfrh4ZXM2li0DaD+2GL6wKAl1znLgAOleZs/NzCqt73+qNZC+sBAICj1+uPriPiXUPD/yS030+aNue3BlfxqdcfXdU9aCvBfXrTNvlABgAo610TH6jQts1qPo6Iry2s6lOvP5q2sB72d5W7AAAAIqK5RrEvm9X8pqGxz8JmNZ9Es+dP13UP2FbH/XVL6wGAMq5zFwA1uY6IuxbW83OvPxq3sB72887zCAAAOuG6gTEfo9npd87JOJp7WO2k7gHbCu6HLa0HAMq4zl0A1CE9kHQYEfctrO53D3futGHuAgAAzlmDM47cbFbzdQPjnp30Ot40NPy7us+XGg/uU8FNze0EAPv4oDuVU5HC++tornNk10J4X5uHmse7rnk8AACquW5gzPtoLmg+S+l5YU01Po3rHKyNjvvrFtYBAFVd5y4A6pIeUjVsYVUXETFz4asWy5rHa+SBWAAAlDZsYMyb1KhDvaYNjTusczDBPQDnapi7AKhTCu9/aGFV76PovL9sYV1UM8tdAADAOUoNFHXPOPIYju8asVnNZ9FM1/37Optp/l7XQM9JJ3Tvm1xHjf61Wc0XuYsAoDXXuQuAum1W81mvP4qI+L3hVb2P4pbdccPrOVmb1XyRfld1+tDrj2ab1Xxc98AAALxq2MCYt7rtG3UTEb82MO4warrg0nTH/XXD4wPAvi7M1c0pSt0jn1tY1adef3TTwnpOWRNdPp96/dGsgXEBAHjZoIExbxoYk29mDY07rGugpoP7YcPjA8AhhrkLgCakjus2wvsfe/3RuIX1nKpFQ+N+6vVHy15/NGxofAAAvjeoebz7NBUmDUl3MzRxzjSoayDBPQDn7Dp3AdCgSUTctbCe3wXEe1s0OPb7iPhPrz+aubsIAKBxH2oeb1HzeDzvtoEx39f1PLDGgvuGHsoAAHWq++AKOiN1kAyjnfD+Vji8l9sW1vEpIv6bOvDHHioMAFCvho6DbxsYkyc2q/ltQ0MP6hikyYfTDhscG6AtjxExdIva81KX7X9y13GIXn809HByTtVmNX/o9UfXEbGMiIsGV3URKbz3AK3y0u/nS0R8bGF176N4aPHvvf7oLoqTwVufbwAAB7tsYMxFA2PyvK9Rf1PfMGr4HTY5Vc6wwbEB2iC0Pw/D3AVAkzar+TqK9/ljw6t6FxELHd2VzTKs831E/BxFJ/4fvf5o0euPpr3+6DrdNQsAQHnDmse71wzTqkUDYw7qGETHPcDzhPbnY5i7AGjaZjVfpofI/rvhVb2PIoi+bng9J2Ozmt/2+qP7yDvF5IfY6TLq9UePUdylsYyI9fbPTiABAFqxzF3AmVlE0dRSp6s6BmkkuDe/PXDkhPbnxTz3nIUUEP8QxXQpTfrY649mm9V83PB6Tskkmr+oUsVFPAnzI/4S6D9EcZKzTnd1AACcq2HN4y1rHo/XLRsY830dgzTVcT9saNys0gWJceYygGYJ7c+Qee45F5vVfJaOZ+ruKHnqU68/WmxW81nD6zkJ6aJKE3Nr1u1poP9zRESvP4oo5gZdp69FCPQBAPa1zl3AOUnPnar9Dthef3R16PGw4L6aq2j+RBfIR2h/vgbh4T+cic1qPk3h/aeGV/V7rz962Kzmtw2v51SMo/mHCDfpuUB/26G/iG/T7azbLw0AoFGXNY+3rnk83raO+mePuYoDf5dNPZx20NC4AE0R2p+3Ye4CoE1pGpuvLaxq1uuPBi2s5+ilQHucuYy6bTv0f45iKqD/6/VHD73+6LbXH028NwCAE1HLtCg7Hmoej7ctGxjz6tABag/ue/3RZdT/hgVoktCeYe4CIIPriLhreB0XEbFIx4e8Id2d8FPuOhp2EREfI+LXiPhvCvJnvf5o7H0CABAhm8jioYExrw4doImO+0EDYwI0RWhPRMRFmjoEzsZmNX+I4qLVY8OrEt5XsFnNbyLic+46WnQRxbRNv0fE/0vd+EJ8AADatM5dwHOaCO6HDYwJ0AShPbsGuQuAtrUY3r+PiFnD6zgZaSqjU++8f8nHKEL8derEH2SuBwCA07duYMzhoQPouAfOldCepwa5C4Ac0n5w2MKqPvb6o1kL6zkJqfP+f6P5iypdte3E/2+vP1r0+qNh5noAAKBVgnvgHAntec4wdwGQS9of/tDCqj71+qNJC+s5CWnO+0G08yDhLvsQEf8R4AMAXWN6P5pUa3Cf3qzv6hwToGZCe14yyF0A5LRZzWfRzvQsv/b6o3EL6zkJm9V8vVnNh1H8bs61+35rG+DPnCQDAB0xyF0Ap6vujvtBzeMB1Eloz2s8oJaz1+KDUW/MXV5N+t1cRcRveSvphE9RzIE/zF0IAAA0pe7gfljzeAB1EdpTxiB3AZBbejBq0+H9RUQsXCyrZrOaP2xW80lE/COKAP+cO/Avoui+n+QuBAA4X5vVfJG7Bk5X3cH9Vc3jAdRBaE9Zg9wFQEdMIuKu4XVcRMStKU+qS9PnTKI49v4hmv9dddmvHnoMAMApMlUOcOqE9lQxyF0AdMFmNX+I4k7KpgPh9xFx2/A6TlbqwJ9tVvNBFF34v8R5hvifhPcAAJyauoP79zWPB3AIoT1VXeUuALoihffjaH46lg9C18OlLvzpToj/U0R8ifOZTueTaXMAgFPgjlS2agvuPWAM6BihPftwARp2pH3oMJoPfz/1+qNpw+s4GynEv9ms5teb1fwyIv4Z34L8+6zFNetX5yQAwAkY5C6Abqiz4/6qxrEADiG0Z29CH/he2peOW1jVz73+qI31nJ3Nar7cCfKvIuL/i4h/RTG1zuc4rel1bnMXAADA0RnmLuA5f69xrEGNYwHsS2jPoa4iYpm5BuiUzWp+2+uPfoiI3xte1e+9/mhpH96sNA3SIn39KV24vIzixOUqfQ2ieJDwsXjX64+mm9V8mrsQAOBs3EfEuxrHu6pxLPJZHzpAncH9VY1jAexDaE8dBqFjE/5is5rPUrD7Y8OrWvT6I/vyDHZe88Xuv6d5VgfxfZh/Fd2dXmzS649u0gUKAICmrUNwf+yuGhhzfegAgnvgVAjtqcsgdwHQVZvVfJJC3E8NruYiImYpvH9ocD2UtNOh/xfpYs5VFPvO7VedJ677uIhieqebvGUAAOzlMncBZ+gqdwHPqTO4/1DjWABVCO2p02XuAqDLNqv5uNcfXUWzx37vowiKBw2ugxqkz95l7NyplC7uDHe+cnTmj0NwDwC046Hm8QY1j8fbBg2MuTh0gFoeTpsOzgFyENpTNxei4W3X0fwDTd/3+qNZw+ugAZvV/GGzmt9uVvPJZjUfRPEw3B8i4kuLZbxPF5gAAJq2rHm8Qc3j8YqUazfxTKeHQweoJbgPbyggD6E9QAZp6pRhFPvhJn3q9UfThtdBw1KQP9us5tdRhPg/RfEQt6Zdt7AOAIC6XWhAaNWgiUHryKrqCu4vaxoHoCyhPY3p9UfD3DVA17UY3v/c64/GDa+DlqQQ/2azml9F0YXf5Ptn0ODYAABbywbGHDYwJs8bNjBmLXcn67gHjpHQHqAD0n542MKqfndB7fRsVvNZFA8Ca2oKnWFD4wIA7Fo3MOawgTF53rCBMZd1DKLjHjg2QnvaMMxdAByLtD/+oYVV3fb6o0EL66FFqQP/OiI+NzD8uwbGBOA4XeYugNPVUD5x3cCYPK+J59wt6hhExz1wTIT2AB2UOqd/ang1F1GE95cNr4cMNqv5OBrovHenBgDp2OF97jo4ebVMjbLjotcfXdc8Jk80+Bov6xikruAeoGlCe9o0zF0AHJvNan4TzXRN73oXEQvh/ckaR/1z3l/VPB4Ax2eYuwDOwrKBMccNjMn3rhsY876u7Kqu4L6JWwoAtoT2AEcgdU03Hd6/j4ibhtdBBumBx7Oah72qeTyALhvmLqCjrnMXwFlYNjDmx15/dNXAuMSfd+N8amDoRV0D6bgHuk5oTw5XuQuAIzaJ+m8VfupTrz+6aXgd5HFT83hXNY8H0GUf3JX2rOvcBXAWFg2NO21oXJq7o+G2roEODu5d+QEaJLQnFw80hD2lrulhNB/e/9jrj8YNr4OWbVbzdUTc1zjkVY1jARyD69wFdEmav/oidx2cvpRb1HkMs/VJ9tqYSUPjLuoaqI6O+6saxgB4SmgPcKRSeD+O+ucrf+p3D+06SYvcBQC05KGBMScNjHnMxrkL4KwsGhp31tC4Zys1ADXRsPc5nQvVwlQ5QBcJ7cmu1x8Nc9cAxyztw4fRfHg/6/VHg4bXQbvWuQsAaMmigTHfO44tpC7lj7nr4KzcNjTuB80q9UlTit00NPxtnYPVEdwPahgDYEtoD3Ai0r583PBqLiJiYU5fAI5N+pxs4gL3TQNjHqNJ7gI4L5vV/Daaa1qZmTKnNtNoZgqt+/QeqE0dwf1lDWMARAjtAU5OOnj9oeHVCO9PyyJ3AQAtum1gzPfn/hyYdEwwzlwG5+m2oXEvGhz7bKQ7kn5saPhZ3QOaKgfoCqE9XTPMXQCcis1qPouI3xpezfsw/+epGOYuAKBFi4bGvTnzC9qT8FBa8rhpcOz3vf5o1uD4Jy3tE28bGv4xGvjdezgt0AVCe4ATt1nNJxHxueHVfHQyA8CRuW1o3Is40wvaaTqRSeYyOFMp1/ja4Co+Od6tLoX2i2jugt5tnQ+l3RLcA7kJ7QHOxGY1H0ezJzIREZ/CM5iO3aDGsdY1jgVQuxT03DU0/McznTJnGs2Fc4uGxuW0zBoeX3hfwU5o/77B1UybGNRUOUBOQnu67DJ3AXCirqO5gGLLrfHHbVDjWOsaxwJoyqzBsW96/dGgwfE7Jc1f/anBVdw2ODYnIk0Ted/waoT3JbQU2v+yWc3XTQwsuAdyEdrTdYPcBcApSp2Fwyg+B+A7KVx6V+OQyxrHAmjKbYNjX0TE7TnMd59+xlmDq7h3/koF0xbW8anXHy3T9FA8kV6XRTQb2jcyt/1WHcH9ZQ1jAOdFaA9wxoT3vGJS83jLmscDqF3q1GzybrR3EbE4g/B+FvVe/H3qpsGxOTGp677pKSIjilB62euPrltY19FIr8cymg3tIyImTcxtv1VHcN/0CwCcFqE9ANsHdw0zl0GHpK6oOqc3uG/qtmWABswaHv99nHB4n6YM+djgKu7jTB/2y0EmLa3nIiL+3euPbs+9+77XH132+qPbiPh3ND995td0gaYxpsoB2iS0B+BP6fPgh9x10Bmzmsdb1DweQJNuW1jHNrwftLCuVvT6o0GvP1pGs/PaR0RMm+yq5TSlY93fWlzlxyi676enepHuJSmwn0bxfKMmL+JtPUbEuOmVCO6BtgjtAfiL1KXyU+46yCt1Sn6oedjbmscDaEwL0+VsvY+I/6aA62jthHT/jeZngmi8q5aTNo12tu2ti4j4OSLW5xDg7+wLllH83E132W9N2rizU3APtEFozzEa5C4AzsVmNb+JiM+566B9vf5o2FCn5P1mNb+teUyAps1aXNfPvf5o3euPxscU7PX6o6udrtqfW1hlK121nK50p8Y42n+2026Af3NqU+iku21m8W1f0OTzLZ763NbFvL+3sRLgrAntOVZtXakHImKzmo97/VFE87e6k1kKiK6jOImtu8t+a9bQuABNmkXRndvWcei7iPg9Im5SADbr4nnbzufGdbQzBcauVrpqOW2b1XzZ648mUWxvbbuIiB8j4sdef/Q1iv3M7TFO/ZSm+RpHsS9oM6jfdRftPbtAcA80SmgPQBWTKO52afqW9+x6/dEwIv6T/voYxe29W4udPy8j4iH9+eEYP1NTh9cgiocRD6P53+9jRNw0vA6A2m1W84def3QT7XSS79oN9u6jmGpskfPOpRTQDdNX22H9VmtdtZy+zWo+S+/rHzOW8SF9/Z5C/NsotvVlxppelI4hhztfucL6rW3G9dDWCgX3QFOE9gBUkgKLYRTB9cmH9zsu4vvO8xe70NNdCVt38S3Uj/g+5I/05+Uzw6zr6B5MHZCDnX+6Sl8RxcnVZeT5Pd4cYxcZQETEZjWf9vqjceQLqN7FtxA/ovisWUQxHcUyIpZ172PTZ/9lfLvIO4j8d7/ebVbzceYaODGb1XySjp+6cIfpNsSPXn/0GMV2vtz+t+1jqXRR4yq6tR/Y1XpoH3FgcH9q8yMBtRHaA7CXFN6Pozhp6NLBehc9DcVLTzvz5ALAKbnfrObT3EUAHOg6ioeudsH7ePJ5kz5Dvqa/rtPXU4sowrenLuPbRd9BdPOz/i6erx0O1tHpIS+iuLPlY6Q7flKYv4xv2/j2K6JiE0gK5S/TX7d/vkx/vor8nfRvyZZxHdpxf1VHEcBJEdoDcJA0D+gwhPdUd527AIBDpc/BnyLi19y1vOLDk/8+1fZ0P3V5jIixO7doUkfD+6e2d4Q+u42fcBPIU1kzrv/JsVLgZAntAahF+iwZZy6D4/KTYxDgVGxW85uI+Jy7jjPjfJbWpKmYbOPdln2fILgH6pJ9hwbAaUkPxfshdx0chc8p5AI4GYK9VjmfpXVpG3es2013ETHIvU8Q3AN1cJADQCM2q/ksIn7LXQed9tkDBIFTJbxvhfNZsknHuv+K4n1IN3yJYp+wzl2I4B44lIMcABq1Wc0nIbTgeUJ74OTpym3UXTifJbPNar6I4jmiX/JWQhRTL1535TkXgnvgEEJ7AFqRQouvueugU34R2gPnInXl/jOKoJl6CO3pjM1q/rBZza8j4n9D930OdxHxz65NvXhocL+uowjgKAntAWjbdQgsKI5B/rVZzae5CwFoUzr3GoYp5OrwebOaD7rSVQtb6RlPV2E7b8tjFM0g2eezf85BwX0X5voBshDaA9C6dHI9DF1I5+xzRFylW8oBzk7qyp1E0X3vTrTqHiPif92xRZftbOf/CNt5k75E8QDaae5CXmKqHKAqoT0A2Qjvz9ZdFF32Y92RAEX3/WY1H0bxUEvBXjlfowjpbnMXAmVsVvO17bwRX6M4rrzuelO64B6oQmgPQHY7UwVw+u4j4od0+/IidzEAXbNZzReCvTfdR9FlP+x6SAfP2dnO/xHF3YcaWPazDeyHx3Jc+ffcBQBHQ2jPuXEwBB22Wc2Xvf7oh4j4PXctNOJLRNwcy0kVQG5pfzns9UdXETGJiHFEXOSrqBO+RvFZcpu7EKhDuvA07vVHl1Fs4+OIeJ+voqPwGBG3ETE9xgt3gnugDKE952iZuwDgdZvVfJZOXH7NXQu1uIuIWUTcHuOJFUAXpP3nJCImvf7oOooHu1/H+YT491F8lsx8lnCq0rSBNxFxs3OxbhhC/F1fojimnOUu5BCCe+AtQnsAOmuzmt/0+qPlzj9dpa+t4c6fL8MJTdd8jaILSlgPULPUaX4bEdHrj4ZRBPjDOL3PQp8lnK2di3WRQvzrKLbzj5lKyuUxIhbxbV/wkLOYugjugdcI7YEuWUe9c7euaxyr7PrMPduAfadTSSc3Vzv/NNz58+W+9ZS0jm/vh8s4vRDlOY9R3M20iIiFaXAOso7j3h92wTq8hodah9fwaKR97iIiIt2tNoyIQfrvhyxF7cdnSfseot5tfVnjWOxIIf5N+tpesBtGsa0PIuJdhrKasg3ql3HC+4K//fHHHwcNkDqcTuFE419v/ZLTG/4/rVQD+QntedOJ7xe/pgcAAbSm1x8NogjyL6M4wYr4/i6CqziOk66vUZzoL7dfuiABuit9/lzFt4DvMvIG+tuAfp2+FhGx9lkC+9tpWhnGt+PLrl+4O+t9QR0d9w81jAF0i9AeADJ48tl7+9qyb9wx8Nzft6qeoN3HXzth1zv/9uefT7XbCeDUpc+fZTz57End+YP010F8uyNt+Mwwr32+lP0seXAeCs1IYfc60t03W0+282H671V8O868jHqbtnfv4HiI7+/CWKT/nk04/xpT5QBPCe2hsMxdAMBrdk6+thZZCgHgZKV5ohfpr4sXFwSO1iHb+c7dok/HrDQOzxPcA7uE9vDNQ+4CAAAAoKvkR836nxrGWNcwBpCf0B4AAAAAOkBwD0QI7QEAAACgM+oI7oHjJrSH5y1yFwAAAACcpzqC+4caxgDyENoDAAAAQMfUEdwvaxgDaJ/QHgAAAAA6yFQ5cJ6E9vCGzWq+yF0DAAAAcJ48nBbOj9AeAAAAADrs4OB+s5qva6gDaIfQHsq5z10AAAAAcL5MlQPnQ2gP5a1zFwAAAACcr7qC+681jQM0Q2gPAAAAAEdCxz2cPqE9VLfIXQAAAABwvuoK7pc1jQPUS2gPAAAAAEemruD+oaZxgPoI7WF/i9wFAAAAAOdLxz2cJqE9AAAAABwpHfdweoT2cKDNar7IXQMAAABwvnTcw2kR2gMAAADAkasluN+s5g91jAMcRGgP9fiauwAAAADgvNXVcR8h6ICchPZQn3XuAgAAAIDzVmdwv65xLKA8oT3Ua527AAAAAOC8Ce7huAntoX7L3AUAAAAA563O4H5Z41jA24T20Ix17gIAAACA86bjHo6T0B4aYrsCAAAAcqstuBd0QGuE9tCcu9wFAAAAANTZcR8h8ICmCe2hWevcBQAAAADUHdwvax4P+EZoD81b5i4AAAAAoO7gfl3zeEBBaA/tWOYuAAAAAKDu4H5R83iA0B7atMxdAAAAAMDfax5vWfN4cO6E9tCex81qvs5dBPC9Xn80iIjriLhK/7SOiOVmNb/NUhBQSq8/uoxv2+4ginPFh4i49XkLQJ16/dFVFJ85l/HtM2cdxWfOQ5aiGpZ+5nEUP/NVFD+zY+QT87c//vij1gF7/dE6It7VOmg7/rVZzRevLdDrj4YR8Z9WqgGhPUfgxPaLXzer+TB3EUAhnYzMIuLDC4vcRcTY5yR0T68/uo5i+714YZHfImJ6qmEKAPtJ55dvWe9eAO71R9OI+PmFZR8jYrJZzWeH1tYV6cL4LCI+vrDIfRTHyIuWSqJBdXfcRxRXeI4xuIcuEdpD+xa5CwAK6YRkGS+HfhER7yNi0euProR/0B0ptP/3G4v9GEV34HXD5ZyNFHYNoui8HKZ/voxiX7nrLoo7HyK+3QWxiKJL8yEA8irTFPZLREwjInr90U0UnykvuYiI33v9UZxQeH8bLze2RBSZ7H96/dE/ZUrHr6ng/qWrPsDbhPaQxzJ3AZTT648W8frB6kt+6PIBe+ow/789v/3NOwePzDReD+23LtKykwZr4QC9/mjf23tPdnvdrOZ/q7eazrkpudzHXn80PLF9V2t2phG7jr+G86/ZXXb7WfpzGvMuihB/YaqF83bAXbWPEdHpC+pvdGe/xt253bGI+POz+LXQftdNFF3qR63XH42j/HnQTXy7kMuRqvvhtBE6FuEQQnvIZ5m7ABo3zV3AGya5C+iQYUPLcjymuQt4wzR3AV2UwuQqd18Pm6nkNPX6o8tefzRJ09P+N4rwsUpo/5b3UYRg/+71R+tefzRNwRiUdREdPp5Jd/RNMpfBC0pOk7PrusKyF3uM30XDCsvu0+hExzTVcQ9UJ7SHfO49KO8svOv1R+MudvGmE8lx5jK6ZN/u0TftPMjrqZn9QKe862o3dnoPfcpdR0dd5i7gFO2EjZModzdSHd5FcWHg515/9DmKZxKsW1o3x23S649uOtp1P472tiGas0z/vcxYQy5XVRbu6rEU5dXecZ92znd1jwsnTmgPeS1zF0BrprkLeMEknEjuuq+wbNXjzutIYdSTr6uK49C8ae4CXjDNXUCHPeQu4NT0+qNJRKyj2E/l+pz4FBHLNMUIvKXLXfeT3AXwqkGZhTp6Uagt6yoLC+2PXxNT5UQIQKAKoT3kt8hdAK15l+aG7Ay3bT9rUWHZZcWxxxWXJ58PXbutPW2vuu1fkI5nq1x4WzZTyfHr9UdX6Zkuv0Y3LuxeRNF9v0xTIsFrxrkLeCod/1WZyov2XZZY5nHnz7cVxn6M0/jMWVRYVlP1CWhiqpyI4o10ige0y4j4V+4iOuIm6p1P8VwJ7aEblrkLoFWT6NbDqSbRjVCmS6ZRdMa/9bo8RoXu5zTFieOX4zKNbs2DPsldwBGYRMS/Syz31QNQn5cuWN1GNz8b3kfEf3v9UacfIE12XZyecJq7AN50WWKZ5fYPm9V8mabyKpM/Tk+hU3+zms/SnVhljmcnzVZDG5oM7k9O2sgXmcvohF5/9JC7hhMgtIeOcAvh2Xnflfkedds/b7Oar3eCq5e64+4j4rrinMvjgwojhw+21+OyWc1ve/3RD1E0+rwUPH8J2+OzUlfw77nrKOH3Xn802Kzmk9yF0FnT6EijhG77ozGo+g2b1Xyc8qkfX1nsl81qfrNnTV00jOIY+aWHzz5GxKQLx04crpHgPp1s3YcdI7xEaA/d8TV3AWQxjW508U6imx2V2aXPyKt0sj2Ibydzy4hY7tnFNz64MHKYhu31qKSOwNsotrlBfHuGxCIibh0DP6+m0H47HcQyvj1zYJ3+PNhZbhjF7+WQc/Yfe/3R5WY1Hx8wBqerS13309wFUJvF03/YrOaTXn90E8VnzjD980N8+8xZt1FYW1JT8TA1uWy/Iop9/TIiZqdwdwGFpjruI053uhw4lNAeumWRuwCy6EoX7yTz+juvrhP+NCezppLjlH171W1fXQoNbjKXcTQODO3vouhsXrxxjnH7zHqvogh9riPi4x7r/tTrj5Yn1s1KfaaRuetet/1RGez7jSmcn9ZVyDFIx0WLzGXQsKYeThvhzQPPEdpD9yxyF0AjHt9eJO/BfTqRLNO9W+Zn4W3j3AXwos5vr1G+2972SmXpwuLNHt/6OSL+sVnNB5vV/Gafc4zNar7erOazzWp+HRH/iIhfovr7+Ndef3Rddd0cvTIPon6XjndympZYpspDtWlOmc/ZddNFQJc03XEPfCO0f0WvP5pGxM+56+D8dKDjmmbcxNv7lNxdvNMSy2yncnppDkvKu85dAC+6iXLb61WO290rdNvbXqksvb9mUW0apruIGNd9XrHtWO31R7MotssqHfizNOf9us6a6LRZFBfF3+pmn0amrvt0QalMt/00juPZEicr7QvLWDdYBnROY8G9ee7hO0J76Cbz25+umyjXITuNDHNnV7htexr5O42P3jFPk5NOZAc7/zSIiMv4vklmfeRh2U2U317HzZbyrEmUC1WnkWF7ffIeuUpfi/T3h3M4/kzb+OXOPw3Tfxc7/9bV12ISEe8rLP/LZjWfNlNKIe1PrtNn1U2Ue/9fRBHODhsq66iluai3BvFkP37EjSTTeDvwzjnX/aTEMvfpuRzZgvs0ZdVV+utlFO+RdXwLqTvzOf9kfzuM+uoclFzuYc/xG/Fk276K7z+DIzr0u2vSzutwFU9eg9z7tyfb1yD9d5n+2/nfT5Md9xHmuYcIoT102W3uAmjGZjV/SA+p6mrX/bTEMl83q/mi1x/tvZKdh1a9ZtHUz5/upnrL7LkD5hQYXUV60Nb2czSdMA62/69kEDAus8yTk699PfvzlPXkQWODeDkw++69nd4nd1GciCyieBjbw751tKnC9vqp1x9NM5xgjUssc/D2WlYK6q/T1zCef4/8vLN8RHGh+jYqPKSvwp0Gf3nP72z7yyi233X692F8e9j0XlO7pH3A9c44r12Ue247uY/vt5P1029qSwoTqtxx+kOb4WcKM5dRvFZlwvsPvf7oerOa3z73Pw/5TDhUeq3HbyxW9jPlrXVdxrftcxgvv0efbqf38e19eXtoHW1I75FpvH1xfBItd92n/U2ZO6CmzVbyVzv7sWGUvEtr3335odK2c52+3qy11x89RnofRwPHIk8/N9JrOYlvD+VepuOKqyiOFYcRMUjTgR1k57UYxuufP8999nyNmh7Qnn7mcXw7Rl7s1DdIX5eb1XzypPbxG0OX3gem8SZRvBbPXXx+un+7i+LnnzWdjZU8TtpdPiLiS1Q8Lij5mkYc+LnWdHB/G4J7zpvQHrptkbsAGnUT5TplJ9Hie6Fit/2hhlEuFFrUsK7nlF33+pl/v4q/HvQ/9ctLg6aD9mH6Gpeoo65j1kVUvI07HfhPozjBqDJdxlPv09eniPi91x99ieIEZHbAmG25iQ523be8vb5qJ0ifRPX3yYf09WuvP/oaEdMSF+wGsf82PIydgOeF7XdWYuzt919F8XNfx+F3z7xLXx+jeD3uo3j/5QjxpxWWbTW039qs5ssUgC6i3PvuJl5ujDjkM+FQVyXW/zUOCJfT6zSJ/R7yG1G8Lz9FcZHyMYrX8uYILsJO4+2u+/cZGiWmJZa5b2u72tmHj2P//dg++/K9pPfzNKpP/3YRxTbwMSJu0oX5Mu/jQcX1bF1G2m62/1D3RfR0LDCJandHPbX93f2cPnduo3hd1nuMdRkRP+7U99wyT+8sv4xy++DZa/9z55ksVd8X22PUH9PPP6n7AuXO8fQ+x/Tb9+yvvf7ocxTb1vqN77mKEq/poXfJtdFxfywGbXTInJDL3AUcAaE9dNuj7fO0Veji/djy3NnTEst8zX1b6bF5EtQP47CTq1YccPJT1sco3t/TKE5AZg2t52Ad7rqfllim8e211x9NUi2HXNjZ+hAR/0kXdsY1hILLgyt6Qdqub6LZZrB3EfFrVDtZP1gKGMr+XL/l3H5TeD+JcnOAv3ut6/4UHRBwvuYiiv3hpNcf3TQ9PdIhKnTdT6OlqZS61G1/4EXX12z35V+jCEGXdQy689yNfS9A7dp9H083q/nNK8telhiv1WlOU2A/jfqnW3wXRfD+Y1ufO2k//uZyL50TpffFNHYuGBzgXUT8O713r+u4OFnzMxO3F1B/i+J38/DCcsOa1veqRoP7dAB+F0dw4hTFwRrURWgP3XebuwBacRMd6uLtUvfuKen1R4s4ogeC1nzyU8a7KDrwJ9HAAy1rdBO216c1XEbxedXE+/tjRKzT3NO3z/z/YZlBmuoGTg+VnEW9QddbPkUxt3sbQemk5HJ3u9Md5JLC2esoF+ZN4gyOs2oOOF9yEUWH7nV0e/89jbcv7LQ5PeG0xDKNd9u3tB/7EBH/7fVHP70RjL8pXfC4jfrrvYji4ug4iqB2/cwyVzWvc28tNFbsavNzp0w+exVP7npKF5pvS3xvVR+iOA7ZOztLv6tZNJM7/xjF7+b6gH3v/aFF/M+hA5Rw28I6oEuE9nAcFrkLoHkpULopseindFDatEmJZXTbV3dMof0gig7ltkL7Xe+jOLmfZFj3mzq4vU5LLNPY9rrzXmny/X0RRdfbdM/vP/iE9Dkp3Pl3tBvab22D0kUKZpsyLrncpMEaqppEca7zlg8tbaPZ7GyfTYb2u95HxCKtt3NSAF5mfzBttpLudNunu8ja3I/92uuPZvt+c9rv/iearfd9RCxfeB9flfj+dZ3FPCe9Doto99iyrc+dZYllhrt/2dnXNdWQfRF77tvS9yyi2Wbxd1EcO4+f+X+DEt+/PrQAwT3US2gPx+M2dwG05ibKBQ3TJotIJ5JlDiwbrYN8UufdIuq/5bqqg07uGzYrudy0wRqyd9un0HNRsoY6/PzMe+KqxPet6y4kvfZlpmRp2ocowoTLugdOnwdlwrFOXchNXbKzkotfN1ZIZjthUdv78r0DrpZMSyzzoVfPg+BfMymxTKPd9ml/muMC/ad9Pt9b3u8e8j5e11vK93ZehxwXjSOKz52XLmzUYV1imavtH3aORZp+Pbbvicuy37CzH27rd/X7M+H9ZYnvezh0xY0H9ynAbKQTAzpGaA/H4+sRPOiLmnSoi3daYpm7LoU01KemDuLHKOZ3/RrF7c6H2OvkvmkpGPxcYtFPDXelTUss00ioujM9TtvBwafUIbp11fL6tyHBPuHRXRTbxecoHlq9/fotvm0z+9h2OV/u+f0vGZZc7qbm9dbhpuRywwZryKaGsGh3P16mqeCpzob3Xei6T/uQMndBNFnDLA57Lsd2f7bv53ylz/d0IaXti6XPvY/LdLg/NFJN1HbxYrttH5KBvovmtvFFiWWuIrIci1xEyQvDqbZFtH+c9DS8vyzxPctDV9r0w2m3FtHsA4UgN6E9HJfb3AXQupvIOHd2hdu2b+pe95l4K5QbxNu/+7uo54TwL2PszJVa1Zco9lfLl44x0snLIIru1uuo1gH6qdcfPXRh/uwnplHu3GESDYQv6c6InHPbT6P6bd/3UbxXbqN4vzxs/0cKsgZRBKnX8frP9mOvP1pW6ERdVCvzTdMKy36O4uddlL0Yn7bFYRTvnbLbyvsowoTrCrW9ZVhimccuPuB1s5qvSz7HbthCOa3as/v0Por9/+KV/fgwivfXuOTYFxFx2+uPBh1sRJlG3rnupyWWaazbPl38rJJ9Pca3ffez+7L0vhtG8f4oO33Lp15/tHjr59wJZ6u6i2K/uHz6e0z72UEU7+nXLqJsw/urCu/jZaUqS0qf+1VD+/soXoPFS+/lnd/dMIrXo+y+o6ltfFlime17bBqv7+fvotgfLuP7Tv6r9HX9xvc/52PJfcNtVA/tyxwnXcfbv6ffe/3ROtXYyvNc2wrub0Nwz+kS2sPxuc1dAO3arOYP6WTq5zcW/dTrj6YvPDTrENMSyzT+kLRTtVnNh6/9/5IPr510pHv6MYqQ56bMyVpaZpG+JunkcxrlTyZ+TCf3tyWXb1wKBj/H2+cPk/Qwt4eaS5iUWKapbvthVJte4TGK9+7spQXS/mwdxftwkrrFpvFycH3T64+W0fKzI9K2Uuac8S72fEhn+p5lFD/jOIptrcy2WTZMKGtQYpm61tWE23h7H3ORArl18+W0Zhbl9+X3UbxPF28tmJZZRLF9TqNco8G7KLbjScl6WpEeYjyNty+MTaLm93gK38rsQ6Z1rndn/ddRbf/9S5T4rN+ZompW8aGpN+nzff3aMlEtAP0aEdPX3tc7+9lZ2q9P4uX39DagHleooVbpfTOr8C13UfKY8cnv7jJefy2eehc1XzRO50OPb63/jffy5yjeA+s3VjdNr+00quXB03jlwm96r1Q5PrmPot7ZSws8OU6KEsdJtxXu0l6UXO5FbcxxH+lEYJ/bwKDrhPZwfO5O7CSS8m4iw1z3XXlIGtncRPnO3q8RMdis5tN9w+jNan67Wc0HUQQCZW1PKLtkWmKZi6g5tOrA9npTYdmvEXFV9YLfZjWfbVbzq3j5PVL6dvWot/txUGKZx4i4ruPYO71uV1F+OorJoeuM+PMCRZnQZlHH+hqyKLncVYM1tCo91LtsWPR5s5pf7XOhZ7OaT6MIrcq8L39sYb74fdyUWOZjA9MTTkss00iTRNquy477GBH/3OezfrOaL1OzQpnP+Ff35RUudGz9slnNK13A3KzmD+k9PYiX7478ECU/+xq6S2MW5S9e/LJZzQd7bttlXounPjZwUWNZYpnZM/92HxH/2qzm47Ln0pvVfL1ZzccR8b9RPhP+8NI0QWk7uyk5TkRxkWGwz3FSFL+n315Y5CIauvvjOa0E98lti+uCNgjt4TgtchdAHhXmur+uOcScllhGt/0JSoFK2ZPiz+mEeF3HutPJYdkTpYvo2DRNFea6n2TYXpvqtr+O8ndKbN8vD/uuL71H/hnPv0fK1rH3+p8xLLHMbZ0X39PrN4xy8xF/rOm9Nii53LKGdTVlWXK5qwZraE36vU9LLv5TCqr2ls4vh1EuvJ8esq6GzKLlRokKIfRNXet8YhLlwt+7KC64Lg9ZWdp//1Ri0dceBjytsMof0jr3kgLcYbx8waHMcwlqV+FifcSBr8HWzmtR5hgnov5tfFFimafv5bsoAvAy3/sXqZl7WOFbxq/8e9mLLJ/TRYaHCuv9U7rQMomXj6XLNuWs91n/rjaD+0WL64KmCe3heM1yF0BWN/H2yWRtXbypY0S3/fmallzuy6FBz3PSidKk5OJNP5x5H9MSy9S5vQ4j7/Y6LrncXdT0M6dj2UHs/xDEhzrqyLm+dFI/Lrn4sO71v+KhxXVVUiEIuWqwjDZNolxY9Hmzmt/UscKd9+VbxyyvBbNZVGiUqPNzZ1pimcdo4DxgZwqUMuvfO0h8Kr3XvpRYdPL0HypMTRZRdJnPytb1mhR8/7Dntx/ywNeXTEsu91PdDTbpuK9M5/27mrvu1xWX32ZfD4esNB1vlL0bdPjCv09Kfn9tx9U7Fx32mkWmjmYDHfdQndAejte9bfe8VTiZrKuLd1JiGd32JyiFEWVC4Pto4IHIW+m99dKtvk9NmqpjHxm67qcllmmq2/4yyncc1hb8RPz5Ol/HHielGT5T674jKiL+nH6hTCg0qHvdL3G80injEsvcR8370PQeuCmx6LjO9dbkJlrquq/Sbd/AM1Eiyj90dNrAdj2Ot1/n56YlGpcc/2sdXea70nHJPuH9us46KjTXfK3rgtwzrqPcdjKpcZ3Listf13ixaRrlPmvfP/2sT7+vMl3uj1HzPnHnLqiqx0m1TBnfWnCfftFlrgZClwnt4bjd5i6ATrgpsczBXby5H5JGduOSy+09n30F0yh3onTdbBl7mZZYpo7tdRh5u+2vSy73uYnj0BTeD+set6J1iWXeRcSiibtD0pzkf3vja1r3eo9Y2Tmaj1qFsKipfflNvB3+XDew3oO03HU/KbHM9sHvTbguscx9E+FvlWkgn/x9WHIV09LFVFCxqWDroeYyxiWXm9S83j9V+P39Jcg+YJ3LCot/aaBZYVZyucGTv1+X/L5GLtCl121c8duWday7zY77CIEJx01oD8dvlrsA8ksHc2108U5LLKPb/nRdl1imld9/hRPDdy89ECyXKl33B65qWmKZ+4YejBeROUSJ+POktMycyVt1B7eLksu9j4j/6/VHt73+aNK1aULOyFXuAlpyXWKZx6b25Wn//dbYF+kZGV1zEw133afjtHGZWhq8SF7mbqmbhtZdduzxk7+XqbmRO8y20vzhVaZpW9ZcwrDEMl9byH9uSi43bLCGl9w0MOZtyeWunvx9WOJ7mrxAt502p+oFp4O1GtynD7NabhWAlgnt4fiZJodd0xLL7N3Fq9ueKPdwz5umi9hxW3K5YYM17GtaYpmLfeeArTCtUZk69nVVYpm7Oh/M+pzUEZqlkzr9bFVCnI8R8WtE/KfXH/3R648eev3RIn3Nev3RNH1d9/qj4bEF/E1MCVSzsg/mO3bDEsvcNlxDmfGHDddQWUtd95N4e5qaxsK8CvuV2ybWH/Hn6/zWfvvPju0KF+hnexdV3nUL63hJmeO0WdNFlPz9RbQ4VVvSSLNCOh8vkwtfPfn7oMT33HboLtaImi42/b2OQSq6jfIPwYAuENrDaZjlLoDu2Kzm615/9DnePiaZ9Pqjfbq0piWW0W1/oiqcyC8aLOM76T1/F2+fqF61UE4lFbbXaey3r5+WWKbp7bXMhYPbBte/axIR/y2x3LKBdd9ExO97fu9FfHsdn309e/3R9o+PUdT/kP67jIhFCyf8VQyixX0EL7oqscyw1x8tGq7jzRoyr/8lN1EuXJ9GxWkoKjwUtslu+0HJ5WY7+58mXJVYZhDFPuWy5JiLvSqpIH2+/xIRP5dYfFnXert2nLZZzYdtrKei2wbHXka5455dZZ4jsahcSUWb1fwhNYr8p8TiD3WsU3APrxPaw+mY5S6AzpnG28ck2677adlBddtTVobji2W8HdwPmi9jL9N4e7t61+uPxlUC9iPbXhdtrGSzmi9LXih5aGDds3RCXPWEvqrdkP/PKSPSxa1FFEHfuqF1P5Rc7qqh9R+sQsfuosEy2lLmzoJ3JZdrUpnu4dalkOsm3g5mr3v90WXFgH0SGbvtk8uSyzW9TytjGMU2OSizcNN3eO24iXK/y4ca13lZZqEWX4MuWjY49joqbBMVLrQs96ilss1qvuj1R1/j7Z9hXcf62p7jfjsnkOlyOAZCezgdjU8vwPGpMHf2uOLQ0xLL6LY/bcMSy5S9zbZO6wzrrEWF7XVacegyyze6vTbxoNUaTEss89DQuq+j2pQ5dXofET9GMYf+oolnPlQ4t6h93TUalFzuocEaeKKj+5KIcnPdV5qesCPd9sfmKv33ssSyrU2ZVmFKpXWNqx2UWCbX51BXrI9t7Jazu5sSy6zrWFHrwX0yy7ReKEtoD6flJncBdNa0xDLvys6dnU4kj6V7l7zWuQs4QtMSy1TZXq+iG9vrVZmFmnxI4DPrWsfbwc2yoXU/RHHx60sT41fwISL+2+uPpg2MXSYQGlYdtNcfXW3n8y/zVbnqirU5l2rdVe4CnlMhmJ1UeLbDJPJ320d0+wLbU1e5C3jF7K0FMjRhPbS8Po5IakpvpQlHcA9/JbSH03ObuwC6qYEu3kmJZXTbwx4a2F7LLGd7zWCzmj9sVvPriPjfyHN3yq6fe/3RrOYxlyWWeb9HB/VDFEHlf8p8HfBzXZdY5ty7VfneTdTbdV9mOd32J6TDd5ScpDabBXhdluA+BaI+yOkioT2cns8O2nnDtMQyb3bxVrhtu8z6OH1XuQs4UtMSy5TZXq+iG932ESXvvjiwQ7qSNEXMW3O3DpquY7Oa325W86uI+CHynj9+qrnzflFyuUmVQXfuVij7Wn2qGt6nbasTDwms6Cp3AS0Y5i7gJXV23Zd8D7bRbR/R0pzaNbnKXcArxiWWuWq4hqcuW14fR6TXH11HS882ydVxH6Hrnu4R2sNpus1dAN1WYxfvJN4+kexi9+5lE4M2MTf0EVmUWCbHgwyvMqyzVjVvr29pZXvt6DNYJiWWuWy4hj9tVvPZZjUfRMQ/ogjxP0f7Qf7PNXZ83pZcblxh6pCIaCW8n5ZcrsqYbbjKXQC1dd1Py6xL485fbI87Hkos29rDdCs0vtRpWWKZTj7wmZe1fO4xKbHMVR0r+nsdg+xpFhG/Zlw/7BLaw2m6T/PPwVum8Xb37btefzR+Lsg78m77wZGNezJ6/dGg5WOPQYlllg3XUIdplNteh8/d6p2213HJ9XTJMFroYk4nvmXuRrhqtpK/Shc5ZrETCqcwffcronivX+78uUyHeBnjqOF9sVnNH3r90ZeI+PjGohdpfZM9xr+OYnsu87N/6vVHy81qfvPaQr3+aBLlLjreH7Bvu9zz+94y3PP77uLtAO8u2g8en7POXcBr0vvyJiJ+fmPRSa8/ejZ4T932b70H2+q2jyj/mv8U3fl8XZZZqNcfXbV0YXkS5fZTw6jvM/ChzEIZjtN4xmY1X/T6ozKLDqKF7Sx9vpa5uHVVx/qyBfdpp/05yh0UQpOE9nC6ZrkL4DhsVvN1yeOSaTz/vppEidu2O9htH9Fc+DZsaNzOq3CCMYyWTuRTuFmme2zdbCWHq7i9Dp/590l07+6Yr/H2SeB1tHMx4abkclcN1lBaCpbWZZbdmW5oGEX9w6h298t11Pc7uI23g/uIiB97/dFt1fmG03YyjCLoKhOK/drrjx5eet+nfci05OqfHSOK5xW89XoPopm7JfftIF7H2/vO9xGx1OFdyk28vQ/edt1Pn/l/z/3bX9bR4u9iWXK5yw7NGb4uudwwGj6XSheK37qQU7uuHaf1+qNFvL2P+mWzmk+brqXDHuPtz7JhNP+evYzyx0mXdawz51Q5EQIV8hPaw2mb5S6AozItscxf5s6u0G1/U7WgGjyUWOZd3Q/8Sq/JdZ1jtuCy5vHKTFMxqXmdrxmXXG7RYA11mpVY5sPTeeE7fHfMssQy+zystJLUUd3aFAlt26zmi/Q13azm4zR//j+i3PRLETVOnZAC8rIP3r2tOmVOWscyiiDjrelJtn5/7vkQad23Ue4CwGvdzusS3z8ssUwlbz3z4g2LkstdH7COs1Fhrvvx03/oYLf9dhsrs32Nm62kvHSxs0zNk2YriYhq52pXNa+7zHHadc3r/Iu0fy3zubtstpLOW5ZY5nqfz8qKplH+gv+gjhVmDe7TFceyBytQN6E9nLYvHZ03mI6qMHf25Mnfx9Gdh6Q9tSy53HXN672O+qamaMug5vFmJZZ58yGqdagQVh8yvUWr0nnE1xKLTp/8fRLd67aPKL+tTpsqIHU+VpnKtLaAv9cf3fT6o8UbXzd1rW/XZjVfb1bzcRRTWZSpdVjj6qcll7uIiEXG8P4myl+0eK3b+aV/3/WhgeBlXHK559Z7W/J7b1oIjE7FTbz9fnzu83FaZuwMdz7clljmXbow2hWLEsu8b/Kh6GmfXuVi6FXNJSxKLPOXBoAGTEout2iwhmNwW2KZMs/I2FvaJ/3Y1Pgvyd1xH9G9uSM5D0J7OH03uQvgKE1LLPP0RGZS4ntyPSRtWXK5SV0rrHgLaURHptuI+uu4LbnctKXuoDIXUmbNllG7aYll/jzp7nC3fUT598unJh6+lsZc1D1uBQ9RXAh47avyg1qrSPO7t9pUli4QlX2I7PsowvvBHutZxh7hfa8/uuz1R8soP73tWxeplyXHmZRc7k0paCl7kekvIWK6qF/mIuFFZDz2PKaLBhW67qfbP3Sx237Hbcnlpi0/PPNPz7w/bkt+602thSS5AtAnZiWXmzZVQIXjkjtTcZU+Rpk0sT9M2+5NxW8b1LHuLgT3t1H+AALqILSH03ffoXkkOSIVuu6nEZ0/kdyeHJcJoursBJtFtW77q5rW+5p1iWWu61xhei99KbHou2gwMK94ctxYHU3Yo+t+Et3stt9uq2XeLxERszpPSndC+8p3ydQYQq1LLNNoJ12ybnj854wrLLsN76+rrmSf8D6KoL1KR+z4jXBpUXKcWoKXNLXUTcXvGTzzz7OS3/6pjbuodvX6o6s0P/agzfXW4Caqdd1PSox5myPc3Kzmt1HuWOsiat5/l5GO72ZP/vm25Le/7/VH0xrL2R6X/L7Ht9Y6jVvaJ5Y5hvhQ92uwYxHlPntvGlr/0Ui/rzIXui+i5uekHHCcVMvdx9mD+7Rjvc1cBudDaA/n4SZ3ARy1aYlltl28ZZbN1W2/dVtyuYM7wXr90SzKPWxx1/CQdZa0LrHMRQOBy7Tkch/Ta1eriifHvx3p9GLTEst8SEHnpKbxmnJTcrn3UdNFlkNC++SyjjqifKD7c1PBaNl5hutuDEjnJaWm6UkuIuLfafqg4R7rGkb58L7Kg3s/pwDztfUvSq77Ig68A6TivPy7Bk//oeKdEb83GPL9Kd0NMY2I/4sjfC5FhRxomt7nZS4gTfev6GBl1729+HbVXCmFXn807PVH6yimQLvc/X/p9S/7bI/a9rvpPbtPaN+Uacnlav3sSdvvLMq9r7M0FHTUTcnlPtR1XJ2OHxex53FSHdt69uA+meYugLMgtIfz8BhH1jVKt1Tour+NDnfb75iVXG47h/Kw6gp2TkCeTqdQJqAZVF3fHhYll7s55OJF6nycbf+ejjl+K/ntn3r90bKuk/mKJ8ePcaTH4xW67mfR0W77rQo/S0RxsWd5SOdmeo/8N55/XcrWsff6d1WYjiSiCEYndaz3iWmJZRqZSidN01M2RNv6EBH/SQF+6WmE9gjvy7iL8ndD3JZc7n362S6rFpP248vY72HCVy/8+6TCGD+n2l8aa2/pc+YmigvSP9c9fsumJZZ5F+XeM59zXnxOnx1l92HvI2LZ4EXIcZri6j/x+nHqtMKwB12Q2rkz5KX3bKn9X93bVMXP3VouyqWfYRHlpyCbHLrOU1Hxoe6fev3RXg92j/jz3OYmIv4dzx8nlb2Ye7XP+nd1IriveKAG+xDaw/nIcpssJ2daYplSt7bmfj9WuLU0oviZ/pMeFHlV5hvSiecynj8Bmcbb4dBF07eNV+3yrHoy3euPBimw/7/46+swjfInGe8j4v96/dF035PTdMK+jmqBzlvTW3TdtMQyZbbXMuM0bVph2fcRsa4aYpd4jzxG+elbBlXW/YZphWV/3afj/Dk7J+dlppRaHLq+V0yi/L5614coLtL9v/SaTFOn7eCV73mI+t7vd1GcZz2UXP6mwtgfokLAuXPx9L/x18DyMSJ+KDHM8Ll/TJ8jZS/ERnyrvfTn6UvSzzVJYez/RfFePbYHwP9FhUaJY9l/j6P8BbGLKILgysccz+n1R9e9/mjW648eotgfvHnRKr3+Vd7TP1fd7+7cGbKMl+8M+RLlf39XZdddwTjK/95+ThfNh1VX8uS1KHtR8ctbdzKdoWmFZT9GxYtk6fc0juLi6EvHBfdR/o7hy7LrfsnfDx2gRtMorghC3YT2cF6muQvg+G1W83WvP/oc5bthntOFbvutaRQdI2X9GBE/9vqjr1EEVcsogp6tYRSB3TBePqG+26zmN+kW07du4x9E8w/GnEW5YG57Mj2NostvGc9PtTOM4gRyGK90tG1W84c9brP9OYqTwy/p+xYvHcekQGiQ6rh+rZYX/HbsJ4Wb1XyR3quHTBfxGB2YvjP9LL9F+ecSXEQRYk+jeI8vImK523m68x65Tl9vvQ/HaR94F/t1LO8l/exV9rvbjvO7SD97leP9FLxcRxHalN02p2XHryrtK4ZR/A73fd23D/L9OSKi1x/VUtsr7qLihb/Nar6suL2+i2KffBPf9snLnf9/lb6u4/XXbRrlPmeuXvofm9V8ki6IlK39Ir59nt5FUf8iim304blvSBeyB/Ht82UY1ffrx2Qahx1rRWTutt9K+81xVDve+hDFtB438f37Y/nSN6T34FV8++w/5LNvGtWOHZ7ud5dPpw9L+7FtbW9Nn3gfaR/Swv7qWXv83t5H8RrcR/E7u31pCrX0+TtMX1Xf53dR7RkoZ2Gzms961R46vv0MmUb6fcWTfXDapgbx7Vj6rWOC6wrv2UEceHzZmeA+Hajdx2l/KNE+oT2cly9dOHDnZNzEYSeT2bvttzar+e2eweY2BKpqt2N3WWKMYTQf3N9E+TA0ojgmrbL8i1JQdR3Vm1Q+pq/dAG57l+ogDu+4/LxZzScHjtEV0zisCagz22sUP8swqoW3fwaEEQcFtj/tXMh5KLH8cN8VvWASxXu7ys/+Poo5nLc/910Uta/j+4tugyg63y4rjr/VeDi4E97fxOFhZtOqdtrvGkfx2VBlH3YRxWuyz+vyNU1HVGbbeNfrjy5f+bmuY7+LK+/T1+5Flcf4dhFiECfQRV9VTY0S05rKOVg63vohqs/j/t37e+d9ut2fXUYDF1J3mgv+W/Fbn+539/EYKQCt8D3DaOB4cc/f2/Y48cdnfl+DOGx7fozjvxuySddRfL5XeY3//H1FHPS+/WEnX2ylwaETU+XsmOYugJMitIfzc5O7AE5H+vzYdyq/LnXbb42j3jmNXzPZ+fx9KLH8VWOVJClw+6Xp9byy/kVE/CsO/x1sL6bUEdqPDxyjMyrOU/tUp7bXdKI+jPa2163P23AzWbe8/t2ffZ8pY7beR7GNfIp090r6+pj+fZ+T7PtoaZ7hzWr+kLbNbPurEr7G/qH9dn88rbGe19xHEfJslXlvDV76HzW9R7cuop59+mOU+6ztqukB39uJbvtdaR7uMtMylbHdnx0aDq5f+h/peK2uest6LqvJOn12Tb+37e/rkO35PuRYr8p4nPTDk2chPZT4nsGhK+1UcF/xQQPwGqE9nJ+vL92mCAeY7vl9XerejYg/g5JhC6t6elC7KPE9g0YqeWKzmk+jnrBl3/Uvor7A5xA/nFJov2O65/d1cXt9iHbfKz89855Yl/i+q7oL2fnZu/IMtH26Qg+W9lf/jPz7i+d8iO/D8Mr2fCBvVc/97tYlvm/w2v9MF1cGUW1+8KZ8jYjBMZ/3Vpjr/jnT+iqpTzoO+me0Hyw+9RjP79+/U/PFhrccktVc1VvK93Zeh1y/t6PfntvS0IPWX/P0/CaiXHB/eeiKOxXcJ7PcBXD0hPZwnm5yF8Dp2bOLt1Pdu7vSZ2MdXd/PeYznD2rXJb63tXm0I3NwvnOikSPw+RoR/3zmd3QSTnR7HUazAfZjRPzvk077KhqZ5jQFo8OI+CnyBl93kTFE2azmyxQQ534dnvP7oQ/VTGFiU+H9S7+7p39/zqDMCtJUY/8beZoP76P4zB12reN8T9M9vqdz3fa70nvvKpq/QPWSz1FsAzdlFk7HBk0dI259jYirF/ap6xLff1VnMc9Jr8Mg2r14vL3AsvedTOcovY8G0exx/X28fOy8LPH9V4cW0MXg/ia6d1DCcbkR2sPZuT/2hyvSadOKy3eue3dXQ13f27mOZ8+sb11mgPRgqMbtdPM2dSL95nFsCiUnEfGPBuvYtRvwLFtYX07Tist3fXttMsD+HEWAcvvC/1+UGSQ9TLMRKXC6imLamDbPEbchyqALweDO6/BTdOsO9brC+7o7XH+L4jNp/cz/W5b4/quyK0rbzyDae4/eRbE/vzqli7B7dt1P66+kXjtTX/0r2gmCH6N4Hf+xWc3HVfdf6RjxKuo/NikTTK9rXufeNqv5On32/hDN73MrXWDhe+l3NYhmppf7LQ6/eH9wg0Pngvu0Ed9kLgOA4zLNXQCnq2IXb2e7d3ftdHEeekKyDYTfOqgt8/pdHVBHJQ2dSN9FEapdVahjner4RxQnB3WHPl+i6KY+qYDnNae4vUbUHmB/iYh/pVDn4cCxIhqe6iptr9Mofv4fotnw6y6t46prIUp6HW42q/lVFF3en6O5oLjKa1xHeD+L4n10aFi4vatocmA4WOmh7M+8R+vu/ryP4jPin+nzdlbz+F0xrbBsp7vtn9qs5osUBP8zmtl2v8S3fVflwH7Xk2OkLwfW9RjF51Zd+9RK2+ahNqv5LO1z6/7suY/iddnrAgt/lfbB24aYQ7ev7cWv1z5LIhp4UPJz/t7GSvZwE8XDf87uqeoAVHZ/wicwPG8WLR0o7ZhEufl8lw10787i7Z93vc/AaduZ9fqj6yh+vmG83Rlyn+q5rXCnyyze/hkenvz9reXLLvOi7d0Hqdt/HMXPX3banu3rsIiIxYEnyeso3mOTVMt1qmUQ1Y6Hv0bRTbqt6WHfmmrURAfUWybR7e11L6nWaURMU1A6jHLbbETx3riNYrtdl1zlMsr9/p4bbxY177fSzz+LYp91Gd9+/kFU31a2vqY6FnHgdtymtO+9jYjo9UfD+P51qNrddx/fvwaLNO44In4vOcbvvf4oDjkeS6/9uNcfTaLYH19HuZDuLorab8r8/jar+bLXHzWyX3ryHr2K7/flVX4vd/H9vnxdU4lVrOPt7X9R5wo3q/m61x/9EOUugM/qXHfy1s+7PnQFqclhHBGRjr2GUbw/qgTSj/H9+2NxaF3PSeMudt7L11Guzj+PjyruE6osu2sdDR9r7BwvX8W3z55hlN+ud39ntzXc/biOw96vOY7Ndi1qWuY7O58jl/HtPTuMt48PHtP6bqP4/TyUXOU6SryWvf7o6pD9+N/++OOPfb+3Ub3+aBoRP+eug6P0S7raxhGxzXOA5+bUBvaUDnYHL/zvJoLOzknh+eVL/7+pk+SXpGDuNetjCRyp3xvb7Fm9N97adnec9L4shUtXbyz28FZ4VDG8f4wGnjP22s/S9r74UCXen2e1vfK9N/blEdGN9/wb+5eT3rc+p8R2fXavSdcc+3FSl4P7yyiuXui6pyrB/RES3LOn+3T7IgAANetCeA8A56pzc9xvmesegBKmuQsAADhV6a7GH0oufhHF1BqDxgoCgDPS1Tnut27CXPcAPM/c9gAADdvO75y5DAA4O53tuI/QdQ/Aq6a5CwAAAABoQqeD++QmirnyAGBLtz0AAABwsjof3Ou6B+AZk9wFAAAAADSl88F9chMR97mLAKATvm5W89vcRQAAAAA05SiC+9R1P81cBgDdMM1dAAAAAECTjiK4j/jzSfa67gHO25fNar7IXQQAAABAk44muE/GuQsAIKtJ7gIAAAAAmnZUwX3qsvyauw4Asvhts5qvcxcBAAAA0LSjCu6Tce4CAGjdY5jbHgAAADgTRxfcp27L33LXAUCrpulB5QAAAAAn7+iC+2QaRfclAKfvbrOa3+QuAgAAAKAtRxncp67LSeYyAGjHJHcBAAAAAG06yuA+ImKzms8i4i53HQA06kt6MDkAAADA2Tja4D4Z5y4AgMY8hv08AAAAcIaOOrjfrObL8KBagFPlgbQAAADAWTrq4D6ZhgfVApwaD6QFAAAAztbRB/epG3OcuQwA6jXOXQAAAABALkcf3EdEbFbz24j4mrsOAGrxW5oKDQAAAOAsnURwn4zDlDkAx+4+iinQAAAAAM7WyQT3m9V8HcIegGM39kBaAAAA4NydTHAfEZEeZGjKHIDj9NtmNV/kLgIAAAAgt5MK7pNxmDIH4NiYIgcAAAAgObng3pQ5AEfJFDkAAAAAyckF9xGmzAE4MqbIAQAAANhxksF9Mg5T5gB0nSlyAAAAAJ442eA+TZkzzlwGAK+7NkUOAAAAwPdONriPiNis5rcR8SV3HQA865fNar7MXQQAAABA15x0cJ+Mo5iKAYDuuNus5tPcRQAAAAB00ckH92kKhuvMZQDwzWPYLwMAAAC86OSD+4iINBXDL7nrACAiIsbpOSQAAAAAPOMsgvuIiDQlw9fcdQCcuc/p+SMAAAAAvOBsgvvkOoopGgBo311ETHIXAQAAANB1ZxXcm+8eIJvHKKbIechdCAAAAEDXnVVwHxGxWc0XYb57gLaN0/NGAAAAAHjD2QX3EX/Od/8ldx0AZ+I389oDAAAAlHeWwX0yjmK+ZQCa83Wzmk9yFwEAAABwTM42uE/zLI/Dw2oBmvIYnisCAAAAUNnZBvcREWm+5UnmMgBO0WNEDD2MFgAAAKC6sw7uIyI2q/ksPKwWoG4TD6MFAAAA2M/ZB/cRHlYLULPf0kVRAAAAAPYguP9mHB5WC3CoLx5GCwAAAHAYwX2S5mEehofVAuzrLoqLoAAAAAAcQHC/Q3gPsDcPowUAAACoieD+ifQwxUnmMgCOidAeAAAAoEaC+2ekhyr+kLsOgCMxThc9AQAAAKiB4P4FKbz/nLsOgI77YbOa3+YuAgAAAOCUCO5fsVnNxyG8B3jJL+kiJwAAAAA1Ety/IYX3X3PXAdAxnzer+TR3EQAAAACnSHBfznVE3OUuAqAjPqeLmgAAAAA0QHBfwmY1f4iIYQjvAb4K7QEAAACaJbgvSXgPEHdR3IEEAAAAQIME9xWk8P46Ih7zVgLQuruIGKb9IAAAAAANEtxXtFnN11F03gvvgXMhtAcAAABokeB+D5vVfBnCe+A8CO0BAAAAWia435PwHjgDQnsAAACADAT3hxlExEXuIgAaILQHAAAAyERwv6defzSOiN9z1wHQAKE9AAAAQEaC+z0I7YETJrQHAAAAyExwX5HQHjhhQnsAAACADhDcVyC0B06Y0B4AAACgIwT3JQntgRP2JYT2AAAAAJ3x99wFHAOhPXDCPm9W83HuIgAAAAD4Rsf9G4T2wAkT2gMAAAB0kOD+FUJ74IT9ILQHAAAA6Ka//fHHH7lr6CSh/VG7j4h17iKo7Coi3uUu4kz8sFnNZ7mLAAAAAOB5gvtnCO2BE/UYxUNol7kLAQAAAOBlpsp5QmgPnKj7ENoDAAAAHIW/5y6gS4T2wIm6iyK0f8hdCAAAAABvE9wnQnvgRH32EFoAAACA42KqnBDaAyfrJ6E9AAAAwPE5+457oT1wgh4jYrxZzW9zFwIAAABAdWfdcS+0B07Qdj7729yFAAAAALCfsw3uhfbACfoSRWi/zF0IAAAAAPs7y6lyhPbACfpps5rf5C4CAAAAgMOdXXAvtAdOzGNEXG9W80XuQgAAAACox1lNlSO0B07M14i4EtoDAAAAnJaz6bgX2gMn5pfNaj7NXQQAAAAA9TuL4F5oD5yQ+4gY67IHAAAAOF0nP1WO0B44IV8iYiC0BwAAADhtJ91xL7QHTsRjREw2q/ksdyEAAAAANO9kg3uhPXAivkYxNc46dyEAAAAAtOMkg3uhPXAiftqs5je5iwAAAACgXScX3AvtgRNwF0WX/TJ3IQAAAAC076SCe6E9cAJ+2azm09xFAAAAAJDPyQT3QnvgyJnLHgAAAICIOJHgXmgPHLHHiJiayx4AAACAraMP7oX2wBH7EkWX/UPuQgAAAADojqMO7oX2wJG6jyKwX+QuBAAAAIDuOdrgXmgPHKHHiLjx8FkAAAAAXnOUwb3QHjhCXyJi4uGzAAAAALzl6IJ7oT1wZO6iCOwXuQsBAAAA4DgcVXAvtAeOyGMUgf0sdyEAAAAAHJejCe6F9sCReIyImyjmsn/IWwoAAAAAx+gognuhPXAkPkfRZf+QuxAAAAAAjlfng3uhPXAEPkfE1INnAQAAAKhDp4N7oT3QcQJ7AAAAAGrX2eBeaA90mMAeAAAAgMZ0MrgX2gMdJbAHAAAAoHGdC+6F9kAHCewBAAAAaE2ngnuhPdAhjxFxExEzgT0AAAAAbepMcC+0BzriPr4F9g95SwEAAADgHHUiuBfaAx3wNYqwfpa7EAAAAADOW/bgXmgPZPY5Im42q/kydyEAAAAAEJE5uBfaA5mYDgcAAACAzsoW3AvtgQw+RxHWL3IXAgAAAAAvyRLcC+2BFt1F0V1/q7seAAAAgGPQenAvtAdacB8Rt1HMXb/OWwoAAAAAVNNqcC+0Bxq0DetnHjQLAAAAwDFrLbgX2gMN2Ib1i81qfpu3FAAAAACoRyvBvdAeqJHOegAAAABOWuPBvdAeqMHXKML6W3PWAwAAAHDqGg3uhfbAnu4jYhHfpsF5yFkMAAAAALSpseBeaA9U8BhFUL8IXfUAAAAAnLlGgnuhPfCG+4hYRgrrzVUPAAAAAN/UHtwL7YFnfI0iqF9GEdSvcxYDAAAAAF1Wa3AvtAfi+5B+qZseAAAAAKqpLbgX2sPZuYuIdXwL6ddCegAAAAA4XC3BvdAeTtbX9N9FRDzEt4B+naccAAAAADh9Bwf3Qns4SndRBPERRRj/EN+C+dis5ovWKwIAAAAAIiLib3/88cfe39zrjy4jYlJXMUBtFk/+/mAaGwAAAAA4DgcF9wAAAAAAQL3+J3cBAAAAAADAN4J7AAAAAADoEME9AAAAAAB0iOAeAAAAAAA6RHAPAAAAAAAdIrgHAAAAAIAOEdwDAAAAAECHCO4BAAAAAKBDBPcAAAAAANAhgnsAAAAAAOgQwT0AAAAAAHSI4B4AAAAAADpEcA8AAAAAAB0iuAcAAAAAgA75/wEY04GCD/yXigAAAABJRU5ErkJggg==" alt="IMMQM">
+   <div class="doc-tag">Relatório Clínico — VOP<span class="sub">Velocidade da Onda de Pulso · Rigidez Arterial</span></div>
+  </div>
+  <div class="report-body">
+   <div class="title-row">
+    <div class="report-title">Seu Laudo de Saúde Vascular</div>
+    <div class="title-meta" id="L_meta"></div>
+   </div>
+   <div class="result-banner" id="L_banner">
+    <div class="result-icon" id="L_icon"></div>
+    <div class="result-text"><div class="r-title" id="L_rtitle"></div><div class="r-sub" id="L_rsub"></div></div>
+   </div>
+   <div class="age-card">
+    <div class="age-box"><div class="age-num" id="L_idade"></div><div class="age-label">Sua idade</div></div>
+    <div class="age-box divider" id="L_ivbox"><div class="age-num" id="L_iv"></div><div class="age-label">Idade das suas artérias</div></div>
+   </div>
+   <div class="stat-row">
+    <div class="stat-card"><div class="stat-value" id="L_pa"></div><div class="stat-note">mmHg</div><div class="stat-label">Pressão Arterial</div></div>
+    <div class="stat-card"><div class="stat-value" id="L_fc"></div><div class="stat-note">bpm</div><div class="stat-label">Frequência Cardíaca</div></div>
+   </div>
+   <div class="plain">
+    <p>Fizemos um exame chamado <b>VOP (Velocidade da Onda de Pulso)</b>. Ele mede a rapidez com que o sangue percorre suas artérias. Quanto mais rígidas as artérias, mais rápido o sangue passa — e mais o coração precisa trabalhar, o que aumenta o risco de problemas cardiovasculares no futuro.</p>
+    <p id="L_vasc"></p>
+   </div>
+   <div class="gauge-wrap" id="L_gaugewrap"></div>
+   <div class="section-label">O que fazer agora</div>
+   <ul class="reco-list" id="L_reco"></ul>
+   <div class="notes-box">
+    <div class="notes-title">Observações do médico</div>
+    <div class="notes-auto" id="L_obs"></div>
+    <div class="notes-line"></div>
+   </div>
+   <div class="signature">
+    <div class="line"></div>
+    <span id="L_sign"></span><br>
+    <span id="L_clinica"></span><br>
+    <span id="L_signdata"></span>
+   </div>
+   <div class="cta-band" id="L_cta">
+    <div class="cta-icon">↻</div>
+    <div class="cta-text"><div class="cta-headline" id="L_ctah"></div><div class="cta-sub" id="L_ctas"></div></div>
+   </div>
+   <div class="legal-note">
+    <span id="L_ped"></span><b>Sobre este documento:</b> este laudo é um material de apoio à interpretação, elaborado pelo Instituto Muito Mais Que Medicina para facilitar o entendimento do resultado pelo paciente. Ele <b>não substitui o relatório original do exame</b> emitido pelo equipamento, que permanece como documento oficial e deve ser mantido junto a este laudo.
+   </div>
+   <div class="tech-box">
+    <div class="tech-title">Dados técnicos do exame (para o prontuário médico)</div>
+    <table class="tech"><tbody id="L_tech"></tbody></table>
+   </div>
+   <div class="footer"><div class="fname">Instituto Muito Mais Que Medicina</div><div class="funit" id="L_unidade"></div></div>
+   <div class="disclaimer" id="L_disc"></div>
+  </div>
+ </div></div>
+</div>
+
+<script>
+IMMQM.aplicarPrefs(); document.getElementById('bTema').onclick=IMMQM.alternarTema;
+"use strict";
+const SUPABASE_URL="https://vscsdgpfnrgrkgyrreni.supabase.co";
+const SUPABASE_KEY="sb_publishable_J6ue9WwKBEgKVnfLYWbxdA_0zNlLmHj";
+const PDF_WORKER="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+let _sb=null;
+function getSB(){ if(_sb) return _sb; if(window.supabase&&window.supabase.createClient){ _sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);} return _sb; }
+
+/* ===== Referência clínica (idêntica à skill) ===== */
+const VOP_BANDS=[{min:-999,max:29,p10:5.3,p50:6.1,p90:7.1},{min:30,max:39,p10:5.2,p50:6.4,p90:8.0},{min:40,max:49,p10:5.9,p50:6.9,p90:8.6},{min:50,max:59,p10:6.3,p50:8.1,p90:10.0},{min:60,max:69,p10:7.9,p50:9.7,p90:13.1},{min:70,max:999,p10:8.0,p50:10.6,p90:14.6}];
+const GAUGE_MIN=3,GAUGE_MAX=16,IDADE_SPAN=15;
+function getBand(idade){ return VOP_BANDS.find(b=>idade>=b.min&&idade<=b.max)||VOP_BANDS[2]; }
+function classifyVop(vop,idade){ const band=getBand(idade); let cls; if(vop<band.p10)cls="green"; else if(vop<=band.p90)cls="gold"; else cls="red"; return {band,cls,absoluto:vop>10}; }
+function vascEscala(idade,iv){ return iv!=null && iv>=idade+1; }
+function buildResult(vopCls,idade,iv){
+ const esc=vascEscala(idade,iv);
+ if(vopCls==="red"||esc){
+  const msg=vopCls==="red"
+   ?"Suas artérias estão um pouco mais rígidas do que o esperado para sua idade. Vale conversar com o médico sobre os próximos passos."
+   :"Sua VOP está dentro da faixa esperada para a idade, mas a idade vascular estimada ficou acima da sua idade real. Vale conversar com o médico sobre os próximos passos.";
+  return {cls:"red",icon:"!",label:"ATENÇÃO",message:msg};
+ }
+ if(vopCls==="green") return {cls:"green",icon:"✓",label:"MUITO BOM",message:"Suas artérias estão com elasticidade excelente para sua idade — um resultado muito favorável para sua saúde do coração."};
+ return {cls:"gold",icon:"✓",label:"BOM",message:"Suas artérias estão saudáveis e dentro do esperado para sua idade — um resultado favorável para sua saúde do coração."};
+}
+
+/* ===== Modelo de 3 faixas · definido pelo Dr. Moizes em 04/11/2026 =====
+   Dois parâmetros: VOP e idade vascular.
+     nenhum alterado -> verde    (reavaliar em 12 meses)
+     um alterado     -> amarelo  (reavaliar em 6 meses)
+     os dois         -> vermelho (reavaliar em 3 meses)
+   IV_LIMIAR é PARÂMETRO CLÍNICO: quantos anos acima da idade real a idade
+   vascular precisa estar para contar como alterada. O Dr. Moizes afirmou que
+   1 a 2 anos podem ser viés do método; +3 foi o padrão provisório até
+   18/11/2026 (v3), +2 na v3.1 e +1 a partir da v3.2 (decisão de 18/11/2026:
+   dois parâmetros bons = verde, um ruim = amarelo, dois ruins = vermelho).
+   Alterar somente com aprovação dele. */
+const IV_LIMIAR = 1;
+const APP_VERSAO = "3.7";
+
+/* ===== Idade vascular · v3 (17/11/2026) =====
+   O aparelho novo da Barra (Arteris 607231706) devolve "Seus vasos sanguíneos
+   correspondem à sua idade" em 91% dos exames, sem idade vascular diferenciada.
+   O aparelho antigo (Arteris 602121704) calcula a idade vascular só a partir da
+   VOP, de forma estável (variação máxima de ±1 ano em 117 exames).
+   CURVA_IV reproduz a curva do aparelho antigo: mediana da idade vascular que ele
+   devolveu para cada VOP; entre pontos, interpolação linear.
+   IV_FONTE:
+     "auto"     -> aparelho validado usa o próprio número; os demais usam a curva (padrão)
+     "aparelho" -> sempre o número do PDF (comportamento até a v2)
+     "curva"    -> sempre a curva
+   Para validar um aparelho novo (depois do teste cruzado), inclua o número de
+   série em APARELHOS_VALIDADOS. MUDANÇA DE MÉTODO: comunicar ao Dr. Moizes. */
+const IV_FONTE = "auto";
+const APARELHOS_VALIDADOS = ["602121704"];
+const CURVA_IV = [[4.4,18],[4.5,19],[4.6,20.5],[4.7,22],[4.8,24],[4.9,25],[5.0,26],[5.1,27.5],[5.2,28.5],
+ [5.3,30.5],[5.4,31.5],[5.5,33],[5.6,34],[5.7,35],[5.8,36],[5.9,37],[6.0,38],[6.1,40],[6.2,41],[6.3,41.5],
+ [6.4,42],[6.5,43.5],[6.6,45],[6.7,45.5],[6.8,46],[6.9,48],[7.0,49],[7.2,51],[7.3,51],[7.5,53],[7.6,54],
+ [7.7,55],[7.8,55],[7.9,57],[8.7,63],[9.7,70]];
+function ivPelaVop(vop){
+ if(vop==null || isNaN(vop)) return null;
+ const c=CURVA_IV;
+ if(vop<=c[0][0]) return c[0][1];                         /* piso do aparelho: 18 anos */
+ for(let i=1;i<c.length;i++){
+  if(vop<=c[i][0]){ const x0=c[i-1][0],y0=c[i-1][1],x1=c[i][0],y1=c[i][1];
+   return Math.round(y0+(y1-y0)*(vop-x0)/(x1-x0)); }
+ }
+ const x0=c[c.length-2][0],y0=c[c.length-2][1],x1=c[c.length-1][0],y1=c[c.length-1][1];
+ return Math.min(90, Math.round(y1+(y1-y0)/(x1-x0)*(vop-x1)));  /* acima de 9,7: extrapolado */
+}
+/* Decide qual idade vascular o laudo usa. Retorna {iv, fonte}. */
+function ivEfetiva(vop, idade){
+ if(idade!=null && idade<18) return {iv:null, fonte:"nao_aplica"};       /* curva adulta */
+ const p = (typeof parsed!=="undefined" && parsed) ? parsed : {};
+ const ivAp = p.idade_vascular, numero = (p.iv_frase==="numero");
+ const mesmaVop = (p.vop!=null && vop!=null && Math.abs(p.vop-vop)<0.001);
+ const validado = !!(p.serial && APARELHOS_VALIDADOS.indexOf(p.serial)>=0);
+ if(IV_FONTE==="aparelho") return {iv:(ivAp!=null?ivAp:null), fonte:"aparelho"};
+ if(IV_FONTE==="auto" && validado && numero && ivAp!=null && mesmaVop) return {iv:ivAp, fonte:"aparelho"};
+ return {iv:ivPelaVop(vop), fonte:"curva"};
+}
+
+/* Referência pediátrica do PRÓPRIO ALGORITMO do aparelho (I.E.M./ARCSolver,
+   o mesmo motor do Arteris): Elmenhorst J et al., Atherosclerosis 2015;238(1):9-16
+   (PubMed 25461733), 1.445 jovens de 8 a 22 anos. Entre 8 e 21 anos a VOP sobe de
+   4,29±0,32 para 4,98±0,33 m/s nas meninas e de 4,27±0,18 para 5,22±0,46 m/s nos
+   meninos. Interpolação linear entre esses extremos (aproximação do resumo; trocar
+   pelas tabelas de percentis do artigo completo quando disponíveis). Adotada em
+   18/11/2026 no lugar da faixa provisória (J Hum Hypertens 2020), que era de outro
+   método e classificava todos os adolescentes como valor implausível. */
+function bandaPediatrica(idade,sexo){
+ const f=(String(sexo||"").toUpperCase()==="F");
+ const a=Math.min(Math.max(idade,8),21), t=(a-8)/13;
+ const media = f ? 4.29+t*(4.98-4.29) : 4.27+t*(5.22-4.27);
+ const sd    = f ? 0.32+t*(0.33-0.32) : 0.18+t*(0.46-0.18);
+ return {media,sd,p10:media-1.2816*sd,p50:media,p90:media+1.2816*sd,pediatrica:true};
+}
+
+function avaliar(d){
+ const menor = (d.idade!=null && d.idade<18);
+ const band = menor ? bandaPediatrica(d.idade,d.sexo) : getBand(d.idade);
+ const vopAlt = (d.vop>band.p90) || (d.vop>10);
+ const difIV = (d.idade_vascular!=null && d.idade!=null) ? (d.idade_vascular-d.idade) : null;
+ const ivAlt = (difIV!=null) && (difIV>=IV_LIMIAR);
+ const n = (vopAlt?1:0)+(ivAlt?1:0);
+ const z = band.sd ? (d.vop-band.media)/band.sd : null;
+ const implausivel = (d.vop<3) || (menor && z!=null && z<-3);
+ let cls,icon,label,message,meses;
+ if(implausivel){
+  cls="gold"; icon="!"; label="REPETIR EXAME"; meses=null;
+  message="O valor medido ficou muito distante do esperado para a idade, o que costuma indicar um problema na medição. Recomendamos repetir o exame antes de qualquer conclusão.";
+ } else if(n===2){
+  cls="red"; icon="!"; label="ALTERADO"; meses=3;
+  message="Os dois parâmetros avaliados — a velocidade da onda de pulso e a idade das suas artérias — estão alterados. Vale conversar com o médico sobre os próximos passos.";
+ } else if(n===1){
+  cls="gold"; icon="!"; label="ATENÇÃO"; meses=6;
+  message = vopAlt
+   ? "A velocidade da onda de pulso está acima do esperado para a sua idade, enquanto a idade das suas artérias está dentro do previsto. Vale acompanhar de perto."
+   : "A idade estimada das suas artérias está acima da sua idade real, enquanto a velocidade da onda de pulso está dentro do esperado. Vale acompanhar de perto.";
+ } else {
+  cls="green"; icon="✓"; meses=12;
+  if(d.vop<band.p10){ label="MUITO BOM";
+   message="Suas artérias estão com elasticidade excelente para sua idade — um resultado muito favorável para sua saúde do coração."; }
+  else { label="BOM";
+   message="Suas artérias estão saudáveis e dentro do esperado para sua idade — um resultado favorável para sua saúde do coração."; }
+ }
+ return {band,menor,vopAlt,ivAlt,difIV,n,cls,icon,label,message,meses,implausivel,z,
+         referencia: menor?"pediátrica (aparelho, Elmenhorst 2015)":"adulta"};
+}
+function vascText(d,ev){
+ const iv=d.idade_vascular, idade=d.idade;
+ if(ev && ev.implausivel) return "Neste exame, o valor medido ficou fora da faixa esperada para a sua idade. Por isso preferimos repetir a medição antes de interpretar o resultado.";
+ if(ev && ev.menor) return "A idade das artérias só é estimada a partir dos 18 anos. Para a sua idade, a avaliação é feita pela velocidade da onda de pulso, comparada com a de jovens da mesma idade e sexo.";
+ if(iv!=null){ const diff=idade-iv;
+  if(diff>1) return `No seu caso, o exame mostrou que suas artérias se comportam como as de alguém de ${iv} anos — mais jovens do que sua idade atual (${idade} anos). Isso é um sinal positivo sobre a saúde dos seus vasos sanguíneos.`;
+  if(diff<-1 || (iv-idade)>=IV_LIMIAR) return `No seu caso, o exame mostrou que suas artérias se comportam como as de alguém de ${iv} anos — acima da sua idade atual (${idade} anos). Vale conversar com o médico sobre formas de cuidar ainda mais da sua saúde vascular.`;
+  return `No seu caso, o exame mostrou que suas artérias se comportam de forma compatível com a sua idade atual (${idade} anos).`;
+ }
+ /* Sem idade vascular: o aparelho não a estima quando a velocidade da onda de
+    pulso fica abaixo da faixa do gráfico dele — o que acontece justamente nos
+    resultados mais favoráveis. Explicamos em vez de deixar um campo vazio. */
+ if(ev.cls==="green") return "No seu caso, a velocidade da onda de pulso ficou abaixo da faixa usada pelo aparelho para estimar a idade das artérias — por isso esse número não aparece. Na prática, é um resultado favorável: suas artérias estão mais elásticas do que o previsto para a sua idade.";
+ return "Neste exame o aparelho não estimou a idade das suas artérias. A avaliação foi feita pela velocidade da onda de pulso, descrita abaixo.";
+}
+function imcInfo(peso,altura){ if(!peso||!altura) return [null,null]; const h=altura/100; const imc=peso/(h*h);
+ let cat; if(imc<18.5)cat="baixo peso"; else if(imc<25)cat="peso normal"; else if(imc<30)cat="sobrepeso"; else if(imc<35)cat="obesidade grau I"; else if(imc<40)cat="obesidade grau II"; else cat="obesidade grau III";
+ return [Math.round(imc*10)/10,cat]; }
+function buildRecos(vopCls,imcCat,fumante,desfav){
+ const r=[];
+ if(vopCls==="red"){ r.push("Vamos investigar juntos outros fatores de risco cardiovascular (colesterol, glicemia, pressão arterial) para entender melhor esse resultado.");
+  r.push("Reforçar hábitos de vida saudáveis é essencial: atividade física regular, redução de sal na alimentação e controle do peso."); }
+ else if(vopCls==="gold"){ r.push("Continue (ou comece) a se exercitar regularmente — isso ajuda a manter as artérias jovens e elásticas.");
+  if(desfav) r.push("Como a idade vascular estimada ficou acima da idade real, vale investigar em consulta outros fatores de risco cardiovascular (pressão arterial, colesterol, glicemia)."); }
+ else { r.push("Excelente perfil vascular para a idade — continue com os hábitos atuais."); }
+ if(imcCat && imcCat!=="peso normal") r.push("Cuide da alimentação e, se possível, busque orientação nutricional para ajustar o peso.");
+ if(fumante==="Sim") r.push("Buscar apoio para parar de fumar traz um dos maiores benefícios possíveis para a saúde das suas artérias.");
+ return r;
+}
+function buildObs(d,ev){
+ if(ev.implausivel) return `VOP de ${fmt(d.vop,1)} m/s fora da faixa fisiologicamente esperada para a idade — considerar repetição do exame (técnica e tamanho do manguito) antes de interpretar.`;
+ if(ev.menor) return `Avaliação com referência pediátrica do aparelho (idade e sexo): faixa esperada de ${fmt(ev.band.p10,1)} a ${fmt(ev.band.p90,1)} m/s. Interpretar junto ao quadro clínico.`;
+ const iv=d.idade_vascular, dif=ev.difIV;
+ if(iv==null) return ev.vopAlt
+  ? "Idade vascular não estimada pelo aparelho. VOP acima da faixa esperada para a idade — atenção."
+  : "Idade vascular não estimada pelo aparelho (ocorre quando a VOP fica abaixo da faixa do gráfico). VOP dentro ou abaixo da faixa esperada para a idade.";
+ if(dif<=-10) return `Idade vascular expressivamente inferior à cronológica (−${Math.abs(dif)} anos). Perfil de rigidez arterial excelente.`;
+ if(dif<=-5) return `Idade vascular inferior à cronológica (−${Math.abs(dif)} anos). Perfil favorável; reforçar e manter hábitos protetores.`;
+ if(dif<=-2) return "Idade vascular discretamente inferior à cronológica. Resultado dentro da normalidade, com leve vantagem vascular para a idade.";
+ if(dif<IV_LIMIAR) return `Idade vascular compatível com a idade cronológica (diferença de ${dif>=0?"+":""}${dif} ano(s), dentro da margem de erro do método). Manter acompanhamento de rotina.`;
+ if(dif<5) return `Idade vascular ${dif} ano${dif>1?"s":""} acima da cronológica. Vale reforçar o controle de fatores de risco modificáveis (peso, sedentarismo, tabagismo, pressão arterial).`;
+ if(dif<10) return `Idade vascular ${dif} anos acima da cronológica. Recomenda-se investigação adicional de fatores de risco cardiovascular e reforço das medidas preventivas.`;
+ return `Idade vascular ${dif} anos acima da cronológica. Sinal de alerta para rigidez arterial acelerada; recomenda-se avaliação cardiovascular completa e acompanhamento próximo.`;
+}
+const MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+function parseBR(s){ const m=(s||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m?new Date(+m[3],+m[2]-1,+m[1]):null; }
+function fmtBR(dt){ return String(dt.getDate()).padStart(2,"0")+"/"+String(dt.getMonth()+1).padStart(2,"0")+"/"+dt.getFullYear(); }
+function addMonths(dt,n){ const x=new Date(dt); x.setMonth(x.getMonth()+n); return x; }
+function buildReav(vopCls,absoluto,escalado,dataExame){
+ const meses=(vopCls==="red"||absoluto||escalado)?6:12;
+ const dt=parseBR(dataExame); const prox=dt?fmtBR(addMonths(dt,meses)):null; return {meses,prox};
+}
+function idadeGauge(idade,iv){ if(iv==null) return null; const span=IDADE_SPAN;
+ const diff=iv-idade; const cl=Math.max(-span,Math.min(span,diff));
+ return {marker:(cl+span)/(2*span)*100, green:(span-0.5)/(2*span)*100, gold:1/(2*span)*100, red:(span-0.5)/(2*span)*100}; }
+function pctScale(v){ return Math.max(0,Math.min(100,(v-GAUGE_MIN)/(GAUGE_MAX-GAUGE_MIN)*100)); }
+function fmt(v,c){ if(v==null||v===""||isNaN(v)) return "—"; return Number(v).toFixed(c).replace(".",","); }
+
+/* ===== Parsing do PDF (replica os regex da skill) ===== */
+function num(s){ if(s==null) return null; s=(""+s).trim().replace(",","."); return s===""?null:parseFloat(s); }
+async function extractText(file){
+ if(!window.pdfjsLib) throw new Error("A biblioteca de leitura de PDF não carregou. Recarregue a página.");
+ pdfjsLib.GlobalWorkerOptions.workerSrc=PDF_WORKER;
+ const buf=await file.arrayBuffer(); const pdf=await pdfjsLib.getDocument({data:buf}).promise; let out=[];
+ // Agrupa por proximidade de y (tolerância). No PDF do Arteris os VALORES ficam ~0,4pt
+ // acima dos RÓTULOS; arredondar y quebrava "Nome:"/"Idade:" em linhas separadas.
+ const TOL=2.5;
+ for(let p=1;p<=pdf.numPages;p++){
+  const page=await pdf.getPage(p); const tc=await page.getTextContent();
+  const its=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5]}));
+  its.sort((a,b)=> b.y-a.y || a.x-b.x);
+  let cur=[],curY=null;
+  const flush=()=>{ if(cur.length){ cur.sort((a,b)=>a.x-b.x); out.push(cur.map(i=>i.s).join(" ").replace(/\s+/g," ").trim()); cur=[]; } };
+  for(const it of its){ if(curY===null||Math.abs(it.y-curY)<=TOL){ cur.push(it); if(curY===null)curY=it.y; } else { flush(); cur=[it]; curY=it.y; } }
+  flush();
+ }
+ return out.join("\n");
+}
+function parseVop(t){
+ const d={}; let m;
+ // Bloco do paciente isolado (a seção do médico também tem "Nome:")
+ const bloco=(t.match(/2 *- *Paciente([\s\S]*?)(?:3 *- *M[ée]dico|4 *- *Laudo|$)/i)||[])[1]||t;
+ m=bloco.match(/Nome:\s*(.+?)\s*(?:Idade:|Sexo:|\n|$)/i); if(m&&m[1].trim()) d.nome=m[1].replace(/^[\s:;,.\-]+/,"").trim();
+ m=bloco.match(/Idade:\s*(\d{1,3})/i); if(m) d.idade=parseInt(m[1]);
+ m=bloco.match(/Sexo:\s*([MF])/i); if(m) d.sexo=m[1].toUpperCase();
+ m=bloco.match(/Altura:\s*([\d,\.]+)/i); if(m) d.altura=num(m[1]);
+ m=bloco.match(/Peso:\s*([\d,\.]+)/i); if(m) d.peso=num(m[1]);
+ m=bloco.match(/Nascimento:\s*(\d{1,2}\/\d{1,2}\/\d{4})/i); if(m) d.nascimento=m[1];
+ m=bloco.match(/Fumante:\s*(Sim|N[ãa]o)/i); if(m) d.fumante=/sim/i.test(m[1])?"Sim":"Não";
+ m=t.match(/Data de Instala[çc][ãa]o:\s*(\d{1,2}\/\d{1,2}\/\d{4})/i); if(m) d.data_exame=m[1];
+ m=t.match(/C[óo]digo:\s*([A-Za-z0-9-]{3,})/i); if(m) d.exame_num=m[1];
+ m=t.match(/Press[ãa]o Sist[óo]lica Central \(PSc\)\s*(\d+)/i); if(m) d.psc=parseInt(m[1]);
+ m=t.match(/Press[ãa]o de Pulso Central \(PPC\)\s*(\d+)/i); if(m) d.ppc=parseInt(m[1]);
+ m=t.match(/D[ée]bito Card[ií]aco \(DC\)\s*([\d,]+)/i); if(m) d.dc=num(m[1]);
+ m=t.match(/Resist[êe]ncia Vascular Perif[ée]rica \(RPV\)\s*([\d,]+)/i); if(m) d.rvp=num(m[1]);
+ m=t.match(/[ÍI]ndice card[ií]aco\s*([\d,]+)/i); if(m) d.ic=num(m[1]);
+ m=t.match(/Augmentation Index \(AIx@75\)\s*(-?[\d,]+)\s*\[(-?[\d,]+);(-?[\d,]+)\]/i); if(m){ d.aix=num(m[1]); d.aix_lo=num(m[2]); d.aix_hi=num(m[3]); }
+ m=t.match(/Velocidade da Onda de Pulso \(VOP\)\s*([\d,]+)\s*\[([\d,]+);([\d,]+)\]/i); if(m){ d.vop=num(m[1]); d.vop_lo=num(m[2]); d.vop_hi=num(m[3]); }
+ m=t.match(/Sist[óo]lica \(mmHg\)\s*(\d+)[\s\S]*?Diast[óo]lica \(mmHg\)\s*(\d+)[\s\S]*?Frequ[êe]ncia card[ií]aca \(bpm\)\s*(\d+)/i); if(m){ d.pas=parseInt(m[1]); d.pad=parseInt(m[2]); d.fc=parseInt(m[3]); }
+ m=t.match(/Diast[óo]lica central \(mmHg\)\s*(\d+)/i); if(m) d.pdc=parseInt(m[1]);
+ /* O aparelho tem duas formas de dizer a idade vascular:
+      "Seus vasos sanguíneos tem X anos."  e
+      "Seus vasos sanguíneos correspondem à sua idade." (quando bate com a idade real).
+    Antes só a primeira era lida, e a segunda vinha vazia. */
+ m=t.match(/Seus vasos sangu[íi]neos\s+tem\s+(?:\d+\s+)*?(\d+)\s+anos/i);
+ if(m){ d.idade_vascular=parseInt(m[1]); }
+ else if(/Seus vasos sangu[íi]neos\s+correspondem\s+[àa]\s+sua\s+idade/i.test(t) && d.idade!=null){
+  d.idade_vascular=d.idade;
+ }
+ d.iv_frase = /Seus vasos sangu[íi]neos\s+correspondem/i.test(t) ? "corresponde" : (d.idade_vascular!=null ? "numero" : null);
+ /* Identificação do equipamento (rodapé "Arteris 602121704") e do cadastro do aparelho */
+ m=t.match(/Arteris\s+(\d{6,})/i); if(m){ d.serial=m[1]; d.aparelho="Arteris "+m[1]; }
+ m=t.match(/3 *- *M[ée]dico Solicitante[\s\S]*?Nome:\s*([^\n]+?)\s+(?:Tel:|Cl[íi]nica:)/i); if(m) d.solicitante=m[1].trim();
+ m=t.match(/Cl[íi]nica:\s*([^\n]+?)\s+Fax:/i); if(m && m[1].trim()) d.clinica_aparelho=m[1].trim();
+ return d;
+}
+
+/* ===== UI ===== */
+let MEDICOS=[]; let parsed={};
+const $=(id)=>document.getElementById(id);
+const F={nome:"f_nome",idade:"f_idade",sexo:"f_sexo",nasc:"f_nasc",data:"f_data",exame:"f_exame",fumante:"f_fumante",vop:"f_vop",voplo:"f_voplo",vophi:"f_vophi",iv:"f_iv",aix:"f_aix",aixlo:"f_aixlo",aixhi:"f_aixhi",fc:"f_fc",pas:"f_pas",pad:"f_pad",psc:"f_psc",pdc:"f_pdc",ppc:"f_ppc",dc:"f_dc",rvp:"f_rvp",ic:"f_ic",altura:"f_altura",peso:"f_peso"};
+
+async function loadMedicos(){
+ try{ const sb=getSB(); if(!sb) throw new Error("Supabase indisponível");
+  const {data,error}=await sb.from("vop_medicos").select("*").eq("ativo",true).order("ordem"); if(error) throw error;
+  MEDICOS=data||[]; const sel=$("medico"); sel.innerHTML='<option value="">Selecione o médico…</option>';
+  MEDICOS.forEach(md=>{ const o=document.createElement("option"); o.value=md.id; o.textContent=md.nome_completo+(md.crm?` — ${md.crm}`:" — (sem CRM)"); sel.appendChild(o); });
+ }catch(e){ $("medico").innerHTML='<option value="">Erro ao carregar médicos</option>'; console.error(e); }
+}
+$("medico").addEventListener("change",()=>{ const md=MEDICOS.find(m=>m.id===$("medico").value); $("crmWarn").classList.toggle("hidden",!(md&&!md.crm)); });
+
+$("drop").addEventListener("click",()=>$("file").click());
+["dragover","dragleave","drop"].forEach(ev=>$("drop").addEventListener(ev,e=>{e.preventDefault(); if(ev==="dragover")$("drop").classList.add("has"); if(ev==="dragleave")$("drop").classList.remove("has");}));
+$("drop").addEventListener("drop",e=>{ if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+$("file").addEventListener("change",e=>{ if(e.target.files[0]) handleFile(e.target.files[0]); });
+
+/* Limpa todos os dados do laudo anterior. keepMedico=true mantém o médico selecionado
+   (o operador costuma laudar vários exames seguidos com o mesmo médico). */
+function resetAll(keepMedico){
+ Object.keys(F).forEach(k=>{ const el=$(F[k]); if(el) el.value=""; });
+ parsed={};
+ $("file").value="";
+ $("drop").classList.remove("has");
+ $("drop").innerHTML='Clique para selecionar o PDF do exame<small>ou arraste o arquivo aqui</small>';
+ $("parseMsg").innerHTML="";
+ $("saveMsg").innerHTML="";
+ if($("ivInfo")){ $("ivInfo").innerHTML=""; $("ivInfo").classList.add("hidden"); }
+ $("step3").classList.add("hidden"); $("step4").classList.add("hidden"); $("previewBox").classList.add("hidden");
+ $("resChip").textContent="—"; $("resChip").removeAttribute("style"); $("btnGerar").disabled=true;
+ if(!keepMedico){ $("medico").value=""; $("crmWarn").classList.add("hidden"); }
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+$("btnLimpar").addEventListener("click",()=>resetAll(false));
+$("btnNovo").addEventListener("click",()=>resetAll(true));
+
+async function handleFile(file){
+ // zera qualquer resultado anterior antes de ler o novo exame
+ $("step4").classList.add("hidden"); $("previewBox").classList.add("hidden"); $("saveMsg").innerHTML="";
+ Object.keys(F).forEach(k=>{ const el=$(F[k]); if(el) el.value=""; });
+ $("parseMsg").innerHTML='<div class="msg">Lendo o PDF…</div>';
+ try{ const text=await extractText(file); parsed=parseVop(text); fillForm(parsed);
+  $("drop").classList.add("has"); $("drop").innerHTML="📄 "+file.name+" — dados lidos";
+  const falta=[]; if(parsed.vop==null)falta.push("VOP"); if(parsed.idade==null)falta.push("idade");
+  $("parseMsg").innerHTML=falta.length?'<div class="msg warn">Não consegui ler: '+falta.join(", ")+'. Preencha manualmente.</div>':'<div class="msg ok">Dados lidos com sucesso. Confira abaixo.</div>';
+  $("step3").classList.remove("hidden"); recalc(); $("step3").scrollIntoView({behavior:"smooth"});
+ }catch(e){ console.error(e); $("parseMsg").innerHTML='<div class="msg err">'+e.message+'</div>'; }
+}
+function fillForm(d){
+ const map={nome:d.nome,idade:d.idade,sexo:d.sexo,nasc:d.nascimento,data:d.data_exame,exame:d.exame_num,fumante:d.fumante,
+  vop:d.vop,voplo:d.vop_lo,vophi:d.vop_hi,iv:d.idade_vascular,aix:d.aix,aixlo:d.aix_lo,aixhi:d.aix_hi,fc:d.fc,
+  pas:d.pas,pad:d.pad,psc:d.psc,pdc:d.pdc,ppc:d.ppc,dc:d.dc,rvp:d.rvp,ic:d.ic,altura:d.altura,peso:d.peso};
+ Object.keys(F).forEach(k=>{ const v=map[k]; $(F[k]).value=(v==null?"":(typeof v==="number"?(""+v).replace(".",","):""+v)); });
+ atualizarIV();
+}
+/* Preenche a idade vascular a partir da regra de fonte e explica de onde ela veio. */
+let _ivFonte=null;
+function atualizarIV(){
+ const el=$("f_iv"), info=$("ivInfo"); if(!el) return;
+ const idade=parseInt($("f_idade").value)||null, vop=num($("f_vop").value);
+ if(vop==null){ if(info){ info.innerHTML=""; info.classList.add("hidden"); } return; }
+ const r=ivEfetiva(vop, idade); _ivFonte=r.fonte;
+ el.readOnly=true; el.title="Calculada automaticamente";
+ el.value = (r.iv==null) ? "" : String(r.iv);
+ if(!info) return;
+ const p=parsed||{}, partes=[];
+ if(p.aparelho) partes.push("Aparelho: <b>"+p.aparelho+"</b>"+((p.serial && APARELHOS_VALIDADOS.indexOf(p.serial)>=0)?" (validado)":" (não validado)"));
+ if(r.fonte==="nao_aplica") partes.push("Idade vascular não calculada: a curva de referência é de adultos.");
+ else if(r.fonte==="aparelho") partes.push("Idade vascular informada pelo aparelho: <b>"+r.iv+" anos</b>.");
+ else {
+  let t="Idade vascular calculada pela VOP: <b>"+r.iv+" anos</b>";
+  if(p.iv_frase==="corresponde") t+=" · o aparelho escreveu \"correspondem à sua idade\"";
+  else if(p.idade_vascular!=null) t+=" · o aparelho informou "+p.idade_vascular+" anos";
+  partes.push(t+".");
+  const ap = (p.iv_frase==="corresponde" && idade!=null) ? idade : p.idade_vascular;
+  if(ap!=null && r.iv!=null && Math.abs(ap-r.iv)>=3)
+   partes.push('<span style="color:#8a5600;font-weight:600">Diferença de '+Math.abs(ap-r.iv)+' anos entre o aparelho e o cálculo — o laudo usa o cálculo pela VOP.</span>');
+ }
+ if(p.solicitante && /watson/i.test(p.solicitante))
+  partes.push('<span style="color:#8a5600;font-weight:600">Atenção: este aparelho está com cadastro de fábrica (médico solicitante \"'+p.solicitante+'\"'+(p.clinica_aparelho?', '+p.clinica_aparelho:'')+'). O relatório oficial do aparelho sai com esse nome.</span>');
+ info.innerHTML=partes.join("<br>"); info.classList.toggle("hidden", !partes.length);
+}
+document.addEventListener("input",e=>{ if(e.target&&e.target.id&&e.target.id.startsWith("f_")){
+ if(e.target.id==="f_vop"||e.target.id==="f_idade") atualizarIV(); recalc(); } });
+
+function collect(){ const gv=k=>$(F[k]).value.trim(); return {
+ nome:gv("nome"), idade:parseInt(gv("idade"))||null, sexo:gv("sexo"), data_exame:gv("data"), exame_num:gv("exame"), fumante:gv("fumante"),
+ vop:num(gv("vop")), vop_lo:num(gv("voplo")), vop_hi:num(gv("vophi")), idade_vascular:gv("iv")===""?null:parseInt(gv("iv")),
+ aix:num(gv("aix")), aix_lo:num(gv("aixlo")), aix_hi:num(gv("aixhi")), fc:parseInt(gv("fc"))||null, pas:parseInt(gv("pas"))||null, pad:parseInt(gv("pad"))||null,
+ psc:parseInt(gv("psc"))||null, pdc:parseInt(gv("pdc"))||null, ppc:parseInt(gv("ppc"))||null, dc:num(gv("dc")), rvp:num(gv("rvp")), ic:num(gv("ic")),
+ altura:num(gv("altura")), peso:num(gv("peso")) }; }
+
+function recalc(){ const d=collect();
+ if(d.vop==null||d.idade==null){ $("resChip").textContent="—"; $("resChip").removeAttribute("style"); $("btnGerar").disabled=true; return; }
+ const ev=avaliar(d);
+ const col={green:["#d7f5e1","#1B9E4B"],gold:["#fff0c2","#8a5600"],red:["#fbdada","#E12D2D"]}[ev.cls];
+ const sufixo = ev.meses!=null ? (" · "+ev.meses+" meses") : "";
+ $("resChip").textContent=ev.label+sufixo; $("resChip").style.background=col[0]; $("resChip").style.color=col[1];
+ $("btnGerar").disabled=false;
+ const aviso=$("avisoMenor");
+ if(aviso) aviso.classList.toggle("hidden", !(d.idade!=null && d.idade<18));
+}
+
+$("btnGerar").addEventListener("click",()=>{ const d=collect(); const md=MEDICOS.find(m=>m.id===$("medico").value);
+ if(!md){ alert("Selecione o médico responsável (passo 1)."); window.scrollTo({top:0,behavior:"smooth"}); return; }
+ const b=$("btnGerar"); b.disabled=true;                     /* evita duplo clique */
+ $("step4").classList.remove("hidden"); $("previewBox").classList.remove("hidden"); // visível ANTES de medir a altura
+ renderLaudo(d,md); $("step4").scrollIntoView({behavior:"smooth"}); logLaudo(d,md);
+ setTimeout(()=>{ b.disabled=false; },1500); });
+$("btnVoltar").addEventListener("click",()=>{ $("previewBox").classList.add("hidden"); $("step4").classList.add("hidden"); $("step3").scrollIntoView({behavior:"smooth"}); });
+$("btnPrint").addEventListener("click",()=>window.print());
+
+function renderLaudo(d,md){
+ const ev=avaliar(d); const r=ev; const band=ev.band; const cls=ev.cls;
+ const escalado=ev.ivAlt;
+ const [imc,imcCat]=imcInfo(d.peso,d.altura);
+ $("L_meta").innerHTML=`${d.nome||""} · ${d.idade!=null?d.idade:"—"} anos<br>Exame realizado em ${d.data_exame||"—"}`;
+ $("L_banner").className="result-banner "+r.cls; $("L_icon").textContent=r.icon;
+ $("L_rtitle").textContent="Resultado: "+r.label; $("L_rsub").textContent=r.message;
+ $("L_idade").textContent=d.idade!=null?d.idade:"—";
+ if(d.idade_vascular!=null){ $("L_iv").textContent=d.idade_vascular; $("L_iv").style.fontSize=""; }
+ else { $("L_iv").textContent="Não estimada"; $("L_iv").style.fontSize="15px"; }
+ $("L_ivbox").className="age-box divider"+(d.idade_vascular!=null&&d.idade_vascular<=d.idade?" highlight":"");
+ $("L_pa").textContent=(d.pas!=null&&d.pad!=null)?(d.pas+"/"+d.pad):"—";
+ $("L_fc").textContent=d.fc!=null?d.fc:"—";
+ $("L_vasc").textContent=vascText(d,ev);
+ // gauge
+ const ig=idadeGauge(d.idade,d.idade_vascular); let gh="";
+ if(ig){ gh=`<div class="gauge-title">Onde você está: idade das suas artérias, comparada à sua idade real</div>
+  <div class="gauge-track"><div class="gauge"><div class="seg" style="width:${ig.green}%;background:var(--seg-green)"></div><div class="seg" style="width:${ig.gold}%;background:var(--seg-gold)"></div><div class="seg" style="width:${ig.red}%;background:var(--seg-red)"></div></div>
+  <div class="gauge-dot" style="left:${ig.marker}%"></div></div>
+  <div class="gauge-badge-row"><div class="gauge-badge" style="left:${ig.marker}%">Você está aqui</div></div>
+  <div class="gauge-legend"><span>Artérias mais jovens</span><span>Na média da idade</span><span>Artérias mais velhas</span></div>`;
+ } else {
+  /* v3.6: escala da barra centrada na faixa normal do paciente (antes era 3 a 16 m/s,
+     o que em menores deixava quase toda a barra vermelha). Verde, amarelo e vermelho
+     ocupam cerca de um terço cada, e cada legenda fica embaixo da sua cor. */
+  const p10=band.p10, p90=Math.min(band.p90,10), w=Math.max(p90-p10,0.4);
+  const lo=Math.min(p10-w, d.vop-0.15), hi=Math.max(p90+w, d.vop+0.15);
+  const sc=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100));
+  const g=sc(p10),gp=sc(p90),v=sc(d.vop);
+  gh=`<div class="gauge-title">Onde você está: elasticidade das suas artérias, para sua idade</div>
+  <div class="gauge-track"><div class="gauge"><div class="seg" style="width:${g}%;background:var(--seg-green)"></div><div class="seg" style="width:${gp-g}%;background:var(--seg-gold)"></div><div class="seg" style="width:${100-gp}%;background:var(--seg-red)"></div></div>
+  <div class="gauge-dot" style="left:${v}%"></div></div>
+  <div class="gauge-badge-row"><div class="gauge-badge" style="left:${v}%">Você está aqui</div></div>
+  <div class="gauge-legend" style="display:grid;grid-template-columns:${g}% ${gp-g}% ${100-gp}%;text-align:center"><span>Mais elástica</span><span>Normal para a idade</span><span>Mais rígida</span></div>`; }
+ $("L_gaugewrap").innerHTML=gh;
+ // recomendações
+ const recos=buildRecos(ev.vopAlt?"red":(ev.cls==="green"&&d.vop<band.p10?"green":"gold"),imcCat||"peso normal",d.fumante||"Não",escalado);
+ $("L_reco").innerHTML=recos.map(x=>"<li>"+x+"</li>").join("");
+ $("L_obs").textContent=buildObs(d,ev);
+ // assinatura
+ const crmStr = md.crm ? (/^crm/i.test(md.crm)?(" · "+md.crm):(" · CRM "+md.crm)) : "";
+ $("L_sign").textContent=md.nome_completo+(md.cargo?(" — "+md.cargo):"")+crmStr;
+ $("L_clinica").textContent="Instituto Muito Mais Que Medicina";
+ $("L_signdata").textContent=d.data_exame||"";
+ // reavaliação
+ const dtEx=parseBR(d.data_exame);
+ const prox = (ev.meses!=null && dtEx) ? fmtBR(addMonths(dtEx,ev.meses)) : null;
+ $("L_cta").className="cta-band"+((ev.cls!=="green")?" urgent":"");
+ let rt;
+ if(ev.meses==null){
+  $("L_ctah").textContent="Recomendamos repetir o exame";
+  rt="O resultado desta medição ficou fora da faixa esperada para a idade. Antes de qualquer conclusão, repetir o exame.";
+ } else {
+  $("L_ctah").textContent=`Próxima avaliação recomendada: em ${ev.meses} meses`+(prox?` (até ${prox})`:"");
+  if(ev.n===2) rt=`Como os dois parâmetros avaliados ficaram alterados, recomendamos repetir a avaliação em no máximo ${ev.meses} meses.`;
+  else if(ev.vopAlt) rt=`Como a velocidade da onda de pulso ficou acima da faixa esperada para a idade, recomendamos repetir a avaliação em no máximo ${ev.meses} meses.`;
+  else if(ev.ivAlt) rt=`Como a idade estimada das suas artérias ficou acima da sua idade real, recomendamos repetir a avaliação em no máximo ${ev.meses} meses.`;
+  else rt=`Seu resultado está dentro (ou abaixo) da faixa esperada para a idade — recomendamos repetir a avaliação em ${ev.meses} meses, como parte do acompanhamento de rotina.`;
+ }
+ $("L_ctas").textContent=rt;
+ // técnico
+ $("L_tech").innerHTML=`<tr>
+  <td>PA periférica: <span class="v">${d.pas!=null?d.pas:"—"}/${d.pad!=null?d.pad:"—"} mmHg</span></td>
+  <td>FC: <span class="v">${d.fc!=null?d.fc:"—"} bpm</span></td>
+  <td>PSc/PDc/PPc: <span class="v">${d.psc!=null?d.psc:"—"}/${d.pdc!=null?d.pdc:"—"}/${d.ppc!=null?d.ppc:"—"} mmHg</span></td>
+  <td>DC: <span class="v">${fmt(d.dc,1)} l/min</span></td></tr>
+  <tr><td>RVP: <span class="v">${fmt(d.rvp,2)} s·mmHg/ml</span></td>
+  <td>Índice cardíaco: <span class="v">${fmt(d.ic,1)} l/min/m²</span></td>
+  <td>AIx@75: <span class="v">${fmt(d.aix,0)}% [${fmt(d.aix_lo,0)};${fmt(d.aix_hi,0)}]</span></td>
+  <td>VOP: <span class="v">${fmt(d.vop,1)} m/s [${fmt(d.vop_lo,1)};${fmt(d.vop_hi,1)}]</span></td></tr>`;
+ $("L_disc").textContent=`Laudo gerado a partir do exame de VOP (Nº ${d.exame_num||"—"}, ${d.data_exame||"—"}). ${ev.menor?"Comparação com referência pediátrica por idade e sexo do mesmo algoritmo do aparelho (Elmenhorst et al., Atherosclerosis 2015;238:9–16).":"Classificação da VOP por faixa etária conforme Reference Values for Arterial Stiffness\u0027 Collaboration, Eur Heart J. 2010;31(19):2338–2350."}${(!ev.menor && _ivFonte==="curva")?" Idade vascular estimada pelo Instituto a partir da VOP, com a curva de referência do equipamento Arteris.":""} Deve ser revisado e assinado pelo médico responsável antes da entrega ao paciente. Não substitui avaliação clínica individualizada.`;
+ if($("f_reemissao") && $("f_reemissao").checked) $("L_disc").textContent += ` Reemissão em ${fmtBR(new Date())}: este laudo substitui o emitido anteriormente para o mesmo exame, conforme os critérios de classificação revisados pela Direção Médica em 18/11/2026.`;
+ const ped=$("L_ped");
+ if(ped) ped.innerHTML = ev.menor
+  ? '<b>Referência pediátrica:</b> por se tratar de paciente menor de 18 anos, a comparação usou a faixa de referência pediátrica do próprio aparelho (idade e sexo), e não a tabela de adultos. A interpretação deve ser feita pelo médico. '
+  : '';
+ fitOnePage();
+}
+
+/* Garante que o laudo caiba sempre em 1 página A4, mesmo nos casos com mais
+   recomendações (ATENÇÃO + fumante + sobrepeso). Reduz proporcionalmente só o
+   necessário, mantendo a largura visual de 210mm. */
+function fitOnePage(){
+ const page=document.querySelector("#laudo .page");
+ if(!page) return;
+ /* Mede sem a escala da prévia e reduz em passadas sucessivas: aplicar zoom
+    refaz o layout e pode mudar a altura, então uma passada só não garante. */
+ const wrap=document.getElementById("laudo");
+ const tOld=wrap?wrap.style.transform:null;
+ if(wrap) wrap.style.transform="none";
+ const A4=297/25.4*96, alvo=A4-10;           // 1122.5px, com margem de segurança
+ page.style.zoom=""; page.style.width="210mm";
+ let z=1;
+ for(let i=0;i<6;i++){
+  const h=page.getBoundingClientRect().height;
+  if(h<=alvo) break;
+  z=Math.max(0.70, z*(alvo/h));
+  page.style.zoom=z; page.style.width=(210/z)+"mm";
+ }
+ if(wrap) wrap.style.transform=tOld;
+}
+
+let _ultimoLog=null;   /* evita gravar duas vezes o mesmo laudo (clique repetido) */
+async function logLaudo(d,md){
+ const chave=[d.exame_num,d.nome,d.data_exame,md.id,($("f_reemissao")&&$("f_reemissao").checked)?"R":"N"].join("|");
+ if(chave===_ultimoLog){ $("saveMsg").innerHTML='<span class="msg ok" style="display:inline-block">Já registrado ✓</span>'; return; }
+ try{
+  const sb=getSB(); if(!sb) throw new Error("sem conexão");
+  const ev=avaliar(d);
+  const base={paciente:d.nome,exame_num:d.exame_num,data_exame:d.data_exame,
+   medico_id:md.id,medico_nome:md.nome_completo,medico_crm:md.crm,
+   resultado:ev.label,vop:d.vop,idade:d.idade,idade_vascular:d.idade_vascular,
+   reavaliacao_meses:ev.meses,gerado_por:(($("f_reemissao")&&$("f_reemissao").checked)?"app-reemissao":"app")};
+  /* Instrumentação: campos que o operador corrigiu à mão após a leitura do PDF.
+     Corrigir muito um campo é sinal de falha do leitor — fica medível. */
+  const extra={campos_editados:camposEditados(d),
+   iv_aparelho:(parsed&&parsed.iv_frase==="corresponde"&&parsed.idade!=null)?parsed.idade:((parsed&&parsed.idade_vascular!=null)?parsed.idade_vascular:null),
+   iv_fonte:_ivFonte, aparelho:(parsed&&parsed.aparelho)||null,
+   aix:d.aix,pas:d.pas,pad:d.pad,
+   psc:d.psc,fc:d.fc,altura:d.altura,peso:d.peso,sexo:d.sexo,
+   faixa_cor:ev.cls,referencia:ev.referencia};
+  /* v3.7: grava pela função vop_registrar_laudo (uma linha por exame, paciente, data e
+     origem; gerar de novo atualiza a linha e guarda a versão anterior no histórico).
+     Se a função não responder, cai no insert simples, como antes. */
+  const completo=Object.assign({},base,extra,{app_versao:APP_VERSAO});
+  let r=await sb.rpc("vop_registrar_laudo",{p:completo});
+  if(r.error){
+   r=await sb.from("vop_laudos").insert(completo);
+   if(r.error) r=await sb.from("vop_laudos").insert(base);
+  }
+  if(r.error) throw r.error;
+  _ultimoLog=chave;
+  $("saveMsg").innerHTML='<span class="msg ok" style="display:inline-block">Registrado no sistema ✓</span>';
+ }catch(e){ console.error(e); $("saveMsg").innerHTML='<span class="msg warn" style="display:inline-block">Laudo gerado (registro não confirmado)</span>'; }
+}
+
+/* Compara o que o PDF entregou com o que está na tela no momento de gerar. */
+function camposEditados(d){
+ if(!parsed || !Object.keys(parsed).length) return null;
+ const par={nome:parsed.nome,idade:parsed.idade,sexo:parsed.sexo,data_exame:parsed.data_exame,
+  exame_num:parsed.exame_num,vop:parsed.vop,idade_vascular:parsed.idade_vascular,aix:parsed.aix,
+  fc:parsed.fc,pas:parsed.pas,pad:parsed.pad,psc:parsed.psc,altura:parsed.altura,peso:parsed.peso};
+ delete par.idade_vascular;   /* v3: a idade vascular é derivada, não digitada */
+ const out=[];
+ for(const k in par){
+  const a=par[k], b=d[k];
+  if(a==null && (b==null||b==="")) continue;
+  if(String(a==null?"":a).trim() !== String(b==null?"":b).trim()) out.push(k);
+ }
+ return out.length?out:null;
+}
+
+loadMedicos();
+</script>
+</body>
+</html>

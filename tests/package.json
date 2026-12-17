@@ -1,0 +1,6 @@
+{
+  "name": "immqm-laudos-tests",
+  "private": true,
+  "scripts": { "test": "playwright test --trace off" },
+  "devDependencies": { "@playwright/test": "1.63.0", "pdfjs-dist": "4.10.38" }
+}
