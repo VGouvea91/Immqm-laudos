@@ -91,6 +91,7 @@ textarea::placeholder,input::placeholder{color:#9A9384}
 .l-parecer h2{font:400 13pt 'DM Serif Display';color:#E3C45A;margin:0 0 1.5mm}
 .l-ass{margin-top:8mm;display:flex;justify-content:space-between;align-items:flex-end;gap:8mm;break-inside:avoid}
 .l-ass .linha{border-top:1px solid #0D2060;padding-top:1.5mm;min-width:75mm;text-align:center;font-size:9pt}
+.dica{margin:10px 0 0;font-size:12.5px;line-height:1.45;color:#E3C45A}
 .l-rodape{margin:6mm 14mm 0;padding-top:3mm;border-top:1px solid #DCCFB9;font-size:7.2pt;color:#4A4F63}
 @media print{
   @page{size:A4;margin:10mm 0}
@@ -124,6 +125,7 @@ textarea::placeholder,input::placeholder{color:#9A9384}
       <label class="drop" id="drop" for="arq"><strong>Escolher PDFs</strong> ou arrastar para cá</label>
       <input type="file" id="arq" accept=".pdf,.txt,application/pdf,text/plain" multiple hidden>
       <ul class="arqs" id="arqs"></ul>
+      <p class="dica" id="dicaPainel" hidden>Se o paciente fez mais de um painel, anexe o outro aqui também: os dois viram um laudo só e, quando a mesma condição aparece nos dois, vale a prioridade maior.</p>
     </section>
     <section class="card c5">
       <h2 class="passo"><span class="n">2</span>Paciente e médico</h2>
@@ -229,6 +231,7 @@ function preencher(){
   if (!$('fIdade').value && L[0].idade) $('fIdade').value = L[0].idade + ' anos';
   if (!$('fData').value) $('fData').value = L.map(x => x.emissao).filter(Boolean)[0] || '';
   if (!$('fMedSel').value && L[0].prescritor) { const p = GenParser.chave(L[0].prescritor); const m = MEDICOS.find(x => p.indexOf(GenParser.chave(x.nome_completo).split(' ').slice(0,2).join(' ')) >= 0 || GenParser.chave(x.nome_completo).indexOf(p.split(' ').slice(0,2).join(' ')) >= 0); if (m) { $('fMedSel').value = m.id; escolheMed(); } }
+  $('dicaPainel').hidden = L.length !== 1;
   $('avisoPac').innerHTML = nomes.length > 1 ? '<span class="erro">Atenção: os PDFs têm pacientes diferentes ('+nomes.map(esc).join(' × ')+'). Confira antes de seguir.</span>' : '';
   const temMulher = L.some(x => /mulher/i.test(x.painel));
   $('lMul').textContent = 'Direcionamento · ' + (temMulher ? 'Saúde da Mulher' : 'Saúde do Homem');
@@ -320,6 +323,10 @@ function gerar(){
   const itens = consolidar().filter(i => !estado.fora.has(i.chave));
   const nomesP = { alta: 'Alta prioridade', 'medio-alta': 'Prioridade médio-alta', moderada: 'Prioridade moderada' };
   const paineis = estado.laudos.map(l => l.painel).join(' e ');
+  /* rodapé de cada página impressa: paciente e página X de Y */
+  const css = s => String(s).replace(/[\\"]/g, '\\$&').replace(/[\r\n]+/g, ' ');
+  let pg = $('pgRodape'); if (!pg) { pg = document.createElement('style'); pg.id = 'pgRodape'; document.head.appendChild(pg); }
+  pg.textContent = '@media print{@page{@bottom-center{content:"' + css($('fPac').value.trim()) + ' · Avaliação do teste genético · página " counter(page) " de " counter(pages);font:7pt "IBM Plex Sans",sans-serif;color:#4A4F63}}}';
   let corpo = '';
   for (const p of ['alta','medio-alta','moderada']) {
     const doP = itens.filter(i => i.p === p); if (!doP.length) continue;

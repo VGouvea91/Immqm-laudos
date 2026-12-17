@@ -41,6 +41,7 @@ test('teste genético: lê os dois painéis, monta as prioridades e registra', a
   await page.setInputFiles('#arq', [path.join(__dirname, 'fixtures', 'nutricao-ficticio.txt'), path.join(__dirname, 'fixtures', 'mulher-ficticio.txt')]);
   await expect(page.locator('#arqs .ok')).toHaveCount(2);
   await expect(page.locator('#fPac')).toHaveValue('Paciente Demonstração');
+  await expect(page.locator('#dicaPainel')).toBeHidden();
   await page.selectOption('#fMedSel', 'demo');
 
   const itens = await page.evaluate(() => window.__portal.consolidar().map(i => [i.nome, i.p]));
@@ -81,6 +82,8 @@ test('teste genético: lê os dois painéis, monta as prioridades e registra', a
   expect(r.gerado_por).toBe('app');
   expect(r.itens.find(i => i.nome === 'Glicação').no_laudo).toBe(false);
   expect(r.textos.tPar).toBe('Parecer fictício de teste.');
+  const rod = await page.evaluate(() => document.getElementById('pgRodape').textContent);
+  expect(rod).toContain('Paciente Demonstração · Avaliação do teste genético · página " counter(page)');
   await expect(page.locator('.folha')).not.toContainText('Glicação');
   expect(erros).toEqual([]);
 });
@@ -90,6 +93,7 @@ test('teste genético: sem banco, avisa que o registro não foi confirmado', asy
   await page.route('**/rest/v1/rpc/gen_registrar_laudo', r => r.fulfill({ status: 404, body: '{}' }));
   await page.goto('http://laudos.test/genetico/');
   await page.setInputFiles('#arq', [path.join(__dirname, 'fixtures', 'nutricao-ficticio.txt')]);
+  await expect(page.locator('#dicaPainel')).toBeVisible(); // um painel só: sugere anexar o outro
   await page.selectOption('#fMedSel', 'demo');
   await page.click('#bGerar');
   await page.evaluate(() => { window.print = () => {}; });
