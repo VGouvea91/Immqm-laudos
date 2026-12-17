@@ -13,14 +13,7 @@
 body.escuro{--bg:#0A1636;--card:#10214F;--line:#1E2E5C;--tx:#EFE9DB;--tx2:#A9B0C8;--ouro:#E3C45A}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 'IBM Plex Sans',sans-serif}
-.app{display:grid;grid-template-columns:96px 1fr;min-height:100vh}
-.lado{background:#0A1636;display:flex;flex-direction:column;align-items:center;padding:20px 0;gap:14px}
-.lado img{width:64px}
-.lado a.it{text-decoration:none}
-.lado .it{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;color:#A9B0C8;font:500 10px 'IBM Plex Mono';text-align:center}
-.lado .it.ativo{background:#C9A227;color:#0A1636}
-.lado .it svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
-main{padding:28px 36px 60px;max-width:1180px}
+.pag{padding:28px 36px 60px;max-width:1180px;margin:0 auto}
 .rot{font:500 11px 'IBM Plex Mono';letter-spacing:2px;text-transform:uppercase;color:var(--ouro)}
 h1{font:400 34px 'DM Serif Display';margin:4px 0 0}
 h1 em{color:var(--ouro)}
@@ -55,7 +48,21 @@ textarea{min-height:84px;resize:vertical}
 details summary{cursor:pointer;color:var(--ouro);font-size:13px;margin-top:10px}
 .vazio{color:var(--tx2);font-size:14px}
 .acoes{display:flex;gap:10px;flex-wrap:wrap}
-@media (max-width:820px){.app{grid-template-columns:1fr}.lado{display:none}main{padding:18px 14px 80px}.c7,.c5,.c6{grid-column:span 12}h1{font-size:28px}}
+h2.passo{font:400 22px 'DM Serif Display';margin:0 0 4px;display:flex;align-items:center;gap:10px}
+.dest h2.passo{color:#EFE9DB}
+.n{width:28px;height:28px;border-radius:50%;background:#C9A227;color:#0A1636;font:500 13px 'IBM Plex Mono';display:inline-flex;align-items:center;justify-content:center;flex:none}
+.opc,.rec{font:500 10px 'IBM Plex Mono';letter-spacing:1px;text-transform:uppercase;border-radius:999px;padding:3px 9px;background:var(--line);color:var(--tx2)}
+.rec{background:#F6ECCB;color:#8A6D12}
+textarea::placeholder,input::placeholder{color:#9A9384}
+.barra{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;padding:14px 24px;background:#0D2060;color:#EFE9DB;border-bottom:1px solid #C9A227}
+.barra[hidden]{display:none}
+.barra .btn{flex:none}
+.barra .barra-meio{flex:1;display:flex;flex-direction:column;min-width:0}
+.barra .rot{color:#E3C45A}
+.barra .aviso{color:#A9B0C8;margin:0}
+.barra .ok-c{color:#7FD3A0}.barra .erro{color:#F3A39B}
+#laudo.ativo{display:block;padding:28px 12px 60px;background:#E7DFD2}
+@media (max-width:820px){.pag{padding:18px 14px 30px}.c7,.c5,.c6{grid-column:span 12}h1{font-size:28px}.barra{flex-wrap:wrap;padding:10px 12px}.barra .barra-meio{order:-1;flex-basis:100%}#laudo.ativo{overflow-x:auto;padding:16px 12px 80px}}
 
 /* ===== Laudo (A4) ===== */
 #laudo{display:none}
@@ -88,79 +95,77 @@ details summary{cursor:pointer;color:var(--ouro);font-size:13px;margin-top:10px}
 @media print{
   @page{size:A4;margin:10mm 0}
   body{background:#fff}
-  .app{display:none!important}
+  .pag,#modoPrev{display:none!important}
+  #laudo.ativo{padding:0;background:#fff}
   #laudo{display:block!important}
-  .folha{box-shadow:none;margin:0;min-height:auto}
+  .folha{box-shadow:none;margin:0;min-height:auto;zoom:1!important}
 }
 </style>
 </head>
 <body>
-<div class="app">
-  <nav class="lado" aria-label="Menu">
-    <img src="../logo-ouro.png" alt="IMMQM">
-    <a class="it" href="../" title="Início" aria-label="Início"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
-    <div class="it ativo" title="Teste genético"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3c0 6 10 6 10 12s-10 3-10 6M17 3c0 6-10 6-10 12s10 3 10 6M8 7h8M8 17h8"/></svg></div>
-    <a class="it" href="../vop/" title="Laudo VOP" aria-label="Laudo VOP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg></a>
-  </nav>
-  <main>
-    <div class="topo">
-      <div>
-        <div class="rot">Laudos IMMQM · Teste genético · v1.0</div>
-        <h1 id="saud">Boa tarde</h1>
-      </div>
-      <div class="acoes">
-        <button class="btn" id="bModo" type="button" aria-label="Alternar modo claro e escuro">Modo escuro</button>
-        <button class="btn" id="bLimpar" type="button">Limpar</button>
-      </div>
+<script src="../nav.js" data-ativo="genetico"></script>
+<main class="pag" id="modoEd">
+  <div class="topo">
+    <div>
+      <div class="rot">Laudos IMMQM · Teste genético · v1.1</div>
+      <h1><span id="saud">Boa tarde</span>, <em>leitura do teste genético</em></h1>
     </div>
-
-    <div class="grade">
-      <section class="card dest c7">
-        <svg class="circ" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#C9A227" stroke-width="1"><circle cx="100" cy="100" r="30"/><circle cx="100" cy="100" r="55"/><circle cx="100" cy="100" r="80"/><circle cx="100" cy="100" r="99"/></g></svg>
-        <div class="rot">1 · Laudos do laboratório</div>
-        <p style="margin:6px 0 14px">Anexe os PDFs da FullDNA do mesmo paciente (por exemplo, Nutrição Funcional e Saúde da Mulher). A leitura acontece neste computador: o arquivo não é enviado a nenhum servidor.</p>
-        <label class="drop" id="drop" for="arq"><strong>Escolher PDFs</strong> ou arrastar para cá</label>
-        <input type="file" id="arq" accept=".pdf,.txt,application/pdf,text/plain" multiple hidden>
-        <ul class="arqs" id="arqs"></ul>
-      </section>
-      <section class="card c5">
-        <div class="rot">2 · Paciente e médico</div>
-        <label for="fPac">Paciente</label><input type="text" id="fPac" autocomplete="off">
-        <div class="grade" style="gap:10px">
-          <div class="c6"><label for="fIdade">Idade</label><input type="text" id="fIdade" autocomplete="off"></div>
-          <div class="c6"><label for="fData">Data do laudo do laboratório</label><input type="text" id="fData" autocomplete="off"></div>
-        </div>
-        <label for="fMedSel">Médico que assina</label><select id="fMedSel"><option value="">Carregando médicos…</option></select>
-        <input type="hidden" id="fMed"><input type="hidden" id="fCrm"><input type="hidden" id="fCargo">
-        <p class="aviso" id="avisoPac"></p>
-      </section>
+    <div class="acoes">
+      <button class="btn" id="bModo" type="button" aria-label="Alternar modo claro e escuro">Modo escuro</button>
+      <button class="btn" id="bLimpar" type="button">Limpar</button>
     </div>
+  </div>
 
-    <section class="card" id="secPrio" hidden>
-      <div class="rot">3 · Conferência das prioridades</div>
-      <p class="aviso">Montado pela regra: no painel de Nutrição Funcional, ++++ ou +++++ é alta, +++ é médio-alta e ++ é moderada. Nos painéis de condições, ALTO é alta e MÉDIO é moderada. Quando a mesma condição aparece nos dois, vale a maior. Clique num item para tirá-lo do laudo.</p>
-      <div id="prios"></div>
+  <div class="grade">
+    <section class="card dest c7">
+      <svg class="circ" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#C9A227" stroke-width="1"><circle cx="100" cy="100" r="30"/><circle cx="100" cy="100" r="55"/><circle cx="100" cy="100" r="80"/><circle cx="100" cy="100" r="99"/></g></svg>
+      <h2 class="passo"><span class="n">1</span>Laudos do laboratório</h2>
+      <p style="margin:6px 0 14px">Anexe os PDFs da FullDNA do mesmo paciente (por exemplo, Nutrição Funcional e Saúde da Mulher). A leitura acontece neste computador: o arquivo não é enviado a nenhum servidor.</p>
+      <label class="drop" id="drop" for="arq"><strong>Escolher PDFs</strong> ou arrastar para cá</label>
+      <input type="file" id="arq" accept=".pdf,.txt,application/pdf,text/plain" multiple hidden>
+      <ul class="arqs" id="arqs"></ul>
     </section>
+    <section class="card c5">
+      <h2 class="passo"><span class="n">2</span>Paciente e médico</h2>
+      <label for="fPac">Paciente</label><input type="text" id="fPac" autocomplete="off">
+      <div class="grade" style="gap:10px">
+        <div class="c6"><label for="fIdade">Idade</label><input type="text" id="fIdade" autocomplete="off"></div>
+        <div class="c6"><label for="fData">Data do laudo do laboratório</label><input type="text" id="fData" autocomplete="off"></div>
+      </div>
+      <label for="fMedSel">Médico que assina</label><select id="fMedSel"><option value="">Carregando médicos…</option></select>
+      <input type="hidden" id="fMed"><input type="hidden" id="fCrm"><input type="hidden" id="fCargo">
+      <p class="aviso" id="avisoPac"></p>
+    </section>
+  </div>
 
-    <section class="card" id="secTxt" hidden>
-      <div class="rot">4 · Texto do médico</div>
-      <div class="grade" style="gap:12px">
-        <div class="c6"><label for="tLong">Direcionamento · Longevidade</label><textarea id="tLong"></textarea></div>
-        <div class="c6"><label for="tEmag">Direcionamento · Emagrecimento</label><textarea id="tEmag"></textarea></div>
-        <div class="c6"><label for="tHip">Direcionamento · Hipertrofia</label><textarea id="tHip"></textarea></div>
-        <div class="c6"><label for="tMul" id="lMul">Direcionamento · Saúde da Mulher</label><textarea id="tMul"></textarea></div>
-        <div class="c12"><label for="tObsT">Observação individualizada · título (opcional)</label><input type="text" id="tObsT" placeholder="Ex.: Emagrecimento"></div>
-        <div class="c12"><label for="tObs">Observação individualizada · texto</label><textarea id="tObs"></textarea></div>
-        <div class="c12"><label for="tPar">Parecer geral</label><textarea id="tPar" style="min-height:110px"></textarea></div>
-      </div>
-      <p class="aviso">Campo em branco não aparece no laudo. Ao clicar em "Registrar e imprimir", a avaliação (listas e textos, sem o PDF do laboratório) é registrada no banco do Instituto. Nada fica guardado neste computador.</p>
-      <div class="acoes" style="margin-top:12px">
-        <button class="btn pri" id="bGerar" type="button">Ver laudo</button>
-        <button class="btn" id="bImp" type="button" disabled>Registrar e imprimir</button>
-      </div>
-      <p class="aviso" id="msgReg" aria-live="polite"></p>
-    </section>
-  </main>
+  <section class="card" id="secPrio" hidden>
+    <h2 class="passo"><span class="n">3</span>Conferência das prioridades</h2>
+    <p class="aviso">Montado pela regra: no painel de Nutrição Funcional, ++++ ou +++++ é alta, +++ é médio-alta e ++ é moderada. Nos painéis de condições, ALTO é alta e MÉDIO é moderada. Quando a mesma condição aparece nos dois, vale a maior. <b>Clique num item para tirá-lo do laudo.</b></p>
+    <div id="prios"></div>
+  </section>
+
+  <section class="card" id="secTxt" hidden>
+    <h2 class="passo"><span class="n">4</span>Texto do médico <span class="opc">opcional</span></h2>
+    <p class="aviso" style="font-size:14px">Nenhum campo é obrigatório: o que ficar em branco não aparece no laudo. O <b>Parecer geral</b> é o mais importante, porque é o resumo que o paciente lê. Os direcionamentos servem para dizer o que acompanhar em cada objetivo do paciente.</p>
+    <div class="grade" style="gap:12px">
+      <div class="c12"><label for="tPar">Parecer geral <span class="rec">recomendado</span></label><textarea id="tPar" style="min-height:110px" placeholder="Ex.: O perfil genético mostra pontos favoráveis em... Os principais pontos de atenção são... O próximo passo é investigar..."></textarea></div>
+      <div class="c6"><label for="tLong">Direcionamento · Longevidade</label><textarea id="tLong" placeholder="O que acompanhar para envelhecer bem (inflamação, metilação, saúde óssea...)."></textarea></div>
+      <div class="c6"><label for="tEmag">Direcionamento · Emagrecimento</label><textarea id="tEmag" placeholder="O que pesa no emagrecimento deste paciente (glicemia, tireoide, comportamento alimentar...)."></textarea></div>
+      <div class="c6"><label for="tHip">Direcionamento · Hipertrofia</label><textarea id="tHip" placeholder="Força, massa magra, recuperação, nutrição."></textarea></div>
+      <div class="c6"><label for="tMul" id="lMul">Direcionamento · Saúde da Mulher</label><textarea id="tMul" placeholder="Acompanhamento preventivo hormonal, ginecológico, mamário."></textarea></div>
+      <div class="c12"><label for="tObsT">Observação individualizada · título</label><input type="text" id="tObsT" placeholder="Ex.: Emagrecimento"></div>
+      <div class="c12"><label for="tObs">Observação individualizada · texto</label><textarea id="tObs" placeholder="Use quando o histórico do paciente pede um destaque (ex.: dificuldade de emagrecer apesar do tratamento)."></textarea></div>
+    </div>
+    <div class="acoes" style="margin-top:16px">
+      <button class="btn pri" id="bGerar" type="button">Ver laudo</button>
+    </div>
+  </section>
+</main>
+
+<div id="modoPrev" class="barra" hidden>
+  <button class="btn" id="bVoltar" type="button">← Voltar e editar</button>
+  <div class="barra-meio"><span class="rot">Prévia do laudo</span><span class="aviso" id="msgReg" aria-live="polite">Confira e, se estiver certo, registre e imprima. Para salvar em PDF, escolha "Salvar como PDF" na impressão.</span></div>
+  <button class="btn pri" id="bImp" type="button">Registrar e imprimir</button>
 </div>
 <div id="laudo"></div>
 
@@ -177,7 +182,6 @@ const estado = { laudos: [], fora: new Set(), favMarcados: new Set() };
 
 // saudação pelo horário do aparelho
 (function(){ const h = new Date().getHours(); $('saud').textContent = h>=5&&h<12 ? 'Bom dia' : h>=12&&h<18 ? 'Boa tarde' : 'Boa noite'; })();
-$('saud').insertAdjacentHTML('beforeend', ', <em>leitura do teste genético</em>');
 $('bModo').onclick = () => { const e = document.body.classList.toggle('escuro'); $('bModo').textContent = e ? 'Modo claro' : 'Modo escuro'; };
 $('bLimpar').onclick = () => location.reload();
 
@@ -305,6 +309,13 @@ function montar(){
 
 function lista(arr, uma){ return arr.length ? `<ul class="l-lista${uma||arr.length<4?' uma':''}">${arr.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>` : ''; }
 
+/* no celular a folha A4 encolhe para caber na tela (só na tela; a impressão segue em A4) */
+function ajustarFolha(){
+  const l = $('laudo'); if (!l || !l.classList.contains('ativo')) return;
+  const z = Math.min(1, (l.clientWidth - 24) / 794);
+  l.querySelectorAll('.folha').forEach(f => { f.style.zoom = z < 1 ? z.toFixed(3) : ''; });
+}
+window.addEventListener('resize', ajustarFolha);
 function gerar(){
   const itens = consolidar().filter(i => !estado.fora.has(i.chave));
   const nomesP = { alta: 'Alta prioridade', 'medio-alta': 'Prioridade médio-alta', moderada: 'Prioridade moderada' };
@@ -343,8 +354,9 @@ function gerar(){
     </div>
     <footer class="l-rodape">Avaliação elaborada pelo Instituto Muito Mais Que Medicina a partir do exame genético FullDNA (${esc(paineis)}${resp ? '; responsável técnico do laboratório: ' + esc(resp) : ''}). Documento sigiloso, de uso do paciente e do médico assistente.</footer>
   </article>`;
-  $('laudo').style.display = 'block'; $('bImp').disabled = false;
-  $('laudo').scrollIntoView({ behavior: 'smooth' });
+  $('laudo').classList.add('ativo'); $('modoEd').hidden = true; $('modoPrev').hidden = false;
+  ajustarFolha();
+  window.scrollTo(0, 0);
 }
 $('bGerar').onclick = () => {
   if (!$('fMed').value) { alert('Escolha o médico que assina.'); $('fMedSel').focus(); return; }
@@ -352,11 +364,12 @@ $('bGerar').onclick = () => {
   gerar();
 };
 $('bImp').onclick = async () => { gerar(); await registrar(); window.print(); };
+$('bVoltar').onclick = () => { $('laudo').classList.remove('ativo'); $('modoPrev').hidden = true; $('modoEd').hidden = false; $('secTxt').scrollIntoView(); };
 
 // ===== Banco: médicos (vop_medicos, leitura pública dos ativos) e registro do laudo (gen_registrar_laudo) =====
 const SUPABASE_URL = window.SUPABASE_URL || 'https://vscsdgpfnrgrkgyrreni.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_J6ue9WwKBEgKVnfLYWbxdA_0zNlLmHj';
-const APP_VERSAO = '1.0';
+const APP_VERSAO = '1.1';
 let MEDICOS = [];
 const H = { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' };
 async function carregaMedicos(){

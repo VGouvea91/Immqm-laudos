@@ -62,8 +62,13 @@ test('teste genético: lê os dois painéis, monta as prioridades e registra', a
   await expect(page.locator('.folha .l-bloco.fav')).toContainText('longevidade');
   await expect(page.locator('.folha .l-parecer')).toContainText('Parecer fictício');
 
-  // tirar um item do laudo
+  // prévia: editor some, barra aparece; voltar, tirar um item e gerar de novo
+  await expect(page.locator('#modoEd')).toBeHidden();
+  await expect(page.locator('#modoPrev')).toBeVisible();
+  await page.click('#bVoltar');
+  await expect(page.locator('#modoEd')).toBeVisible();
   await page.locator('label.chip', { hasText: 'Glicação' }).first().locator('input').uncheck();
+  await page.click('#bGerar');
   await page.evaluate(() => { window.print = () => {}; });
   await page.click('#bImp');
   await expect(page.locator('#msgReg')).toContainText('Laudo registrado');
@@ -101,9 +106,25 @@ test('teste genético: celular sem erro e sem rolagem lateral', async ({ page })
   expect(erros).toEqual([]);
 });
 
-test('VOP continua abrindo na nova pasta', async ({ page }) => {
+test('VOP continua abrindo na nova pasta, com o menu comum', async ({ page }) => {
   const erros = []; await preparar(page, [], erros);
   await page.goto('http://laudos.test/vop/');
-  await expect(page.locator('body')).toContainText('versão 3.7');
+  await expect(page.locator('body')).toContainText('versão 3.7.1');
+  await expect(page.locator('.lx-nav a[href="../"]')).toBeVisible();
+  await expect(page.locator('.lx-nav a[href="../genetico/"]')).toBeVisible();
   expect(erros.filter(e => !/supabase|IMMQM|fetch|Failed/i.test(e))).toEqual([]);
+});
+
+test('menu comum: aparece no genético, some na impressão e vira barra no celular', async ({ page }) => {
+  const erros = []; await preparar(page, [], erros);
+  await page.goto('http://laudos.test/genetico/');
+  await expect(page.locator('.lx-nav a[href="../vop/"]')).toBeVisible();
+  await expect(page.locator('.lx-nav [aria-current="page"]')).toContainText('Genético');
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.lx-nav')).toBeHidden();
+  await page.emulateMedia({ media: 'screen' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const box = await page.locator('.lx-nav').boundingBox();
+  expect(box.y).toBeGreaterThan(700);
+  expect(erros).toEqual([]);
 });
