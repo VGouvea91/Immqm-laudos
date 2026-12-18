@@ -113,7 +113,7 @@ test('teste genético: celular sem erro e sem rolagem lateral', async ({ page })
 test('VOP continua abrindo na nova pasta, com o menu comum', async ({ page }) => {
   const erros = []; await preparar(page, [], erros);
   await page.goto('http://laudos.test/vop/');
-  await expect(page.locator('body')).toContainText('versão 3.7.1');
+  await expect(page.locator('body')).toContainText('versão 3.7.2');
   await expect(page.locator('.lx-nav a[href="../"]')).toBeVisible();
   await expect(page.locator('.lx-nav a[href="../genetico/"]')).toBeVisible();
   expect(erros.filter(e => !/supabase|IMMQM|fetch|Failed/i.test(e))).toEqual([]);
@@ -131,4 +131,23 @@ test('menu comum: aparece no genético, some na impressão e vira barra no celul
   const box = await page.locator('.lx-nav').boundingBox();
   expect(box.y).toBeGreaterThan(700);
   expect(erros).toEqual([]);
+});
+
+test('genético: sol e lua no lugar do texto, escolha salva; ícone do Instituto nas três telas', async ({ page }) => {
+  const erros = []; await preparar(page, [], erros);
+  await page.goto('http://laudos.test/genetico/');
+  const b = page.locator('#bModo');
+  await expect(b).toHaveAttribute('aria-label', 'Mudar para modo escuro');
+  await expect(b.locator('svg')).toHaveCount(1);
+  await expect(b).not.toContainText('Modo');
+  await b.click();
+  await expect(page.locator('body')).toHaveClass(/escuro/);
+  await expect(b).toHaveAttribute('aria-label', 'Mudar para modo claro');
+  await page.reload();
+  await expect(page.locator('body')).toHaveClass(/escuro/);
+  for (const u of ['/', '/vop/', '/genetico/']) {
+    await page.goto('http://laudos.test' + u);
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/favicon.png');
+  }
+  expect(erros.filter(e => !/supabase|IMMQM|fetch|Failed/i.test(e))).toEqual([]); // o VOP depende do kit externo, fora do teste
 });

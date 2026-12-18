@@ -11,7 +11,7 @@
   ];
   var css = '' +
     '.lx-nav{position:fixed;z-index:50;left:0;top:0;bottom:0;width:84px;background:#0A1636;border-right:1px solid #1E2E5C;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 0}' +
-    '.lx-nav .lx-logo{width:58px;margin-bottom:10px}' +
+    '.lx-nav .lx-logo{width:40px;margin:2px 0 14px}' +
     '.lx-nav a{width:66px;min-height:62px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-decoration:none;color:#A9B0C8;font:500 10px "IBM Plex Mono",monospace;letter-spacing:.6px;text-transform:uppercase}' +
     '.lx-nav a:hover,.lx-nav a:focus-visible{color:#E3C45A;outline:none;background:#10214F}' +
     '.lx-nav a.on{background:#C9A227;color:#0A1636}' +
@@ -23,7 +23,7 @@
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   var nav = document.createElement('nav');
   nav.className = 'lx-nav noprint'; nav.setAttribute('aria-label', 'Laudos IMMQM');
-  nav.innerHTML = '<img class="lx-logo" src="' + base + 'logo-ouro.png" alt="IMMQM">' + itens.map(function (i) {
+  nav.innerHTML = '<img class="lx-logo" src="' + base + 'simbolo-ouro.png" alt="Instituto Muito Mais Que Medicina">' + itens.map(function (i) {
     return '<a href="' + i.href + '"' + (i.id === ativo ? ' class="on" aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + i.d + '"/></svg>' + i.rot + '</a>';
   }).join('');
   function pronto() { document.body.insertBefore(nav, document.body.firstChild); document.body.classList.add('lx-com-nav'); }
